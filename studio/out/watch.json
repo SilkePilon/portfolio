@@ -1,0 +1,30 @@
+[
+ {
+  "id": "wrist",
+  "w": 760,
+  "h": 640,
+  "alt": "A Google Pixel Watch on a lemongrass green band counts down the minutes to the next class, in room T3.06",
+  "loop": true
+ },
+ {
+  "id": "ride",
+  "w": 1080,
+  "h": 640,
+  "alt": "A toy train rides around a Google Pixel Watch, between the campus and home. The screen says to leave in 12 minutes for the 16:41 train",
+  "loop": true
+ },
+ {
+  "id": "week",
+  "w": 620,
+  "h": 640,
+  "alt": "Close-up of the week screen on a black Google Pixel Watch: no classes on Monday, and on Tuesday leave home at 07:12 for the class of 08:30 in T4.03",
+  "loop": false
+ },
+ {
+  "id": "trio",
+  "w": 1180,
+  "h": 640,
+  "alt": "Three Google Pixel Watches side by side: classes of today, minutes to the next class and the way home, each in its own case and band",
+  "loop": false
+ }
+]

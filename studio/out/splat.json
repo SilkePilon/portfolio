@@ -1,0 +1,30 @@
+[
+ {
+  "id": "gather",
+  "w": 900,
+  "h": 640,
+  "alt": "Loose photos of Radio Kootwijk, and hundreds of coloured ellipsoids that fly out of them and build the same building in 3D",
+  "loop": true
+ },
+ {
+  "id": "window",
+  "w": 1180,
+  "h": 640,
+  "alt": "The OpenGaussian window: the building in a dark viewer, with a blue camera path around it that runs out of the window to a yellow camera",
+  "loop": false
+ },
+ {
+  "id": "loupe",
+  "w": 620,
+  "h": 640,
+  "alt": "A magnifying glass over the tower shows that the model is made of small ellipsoids",
+  "loop": false
+ },
+ {
+  "id": "timeline",
+  "w": 1000,
+  "h": 640,
+  "alt": "The timeline of OpenGaussian: while the playhead passes the clips Dissolve and Point cloud, the building appears and turns into points",
+  "loop": true
+ }
+]

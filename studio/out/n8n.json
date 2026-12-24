@@ -1,0 +1,30 @@
+[
+ {
+  "id": "wire",
+  "w": 1120,
+  "h": 640,
+  "alt": "A workflow in n8n: a schedule sends an envelope along the wire into the Resend node",
+  "loop": true
+ },
+ {
+  "id": "settings",
+  "w": 860,
+  "h": 640,
+  "alt": "Settings of the Resend node: resource Email, operation Send and Wait for Response",
+  "loop": false
+ },
+ {
+  "id": "wait",
+  "w": 640,
+  "h": 640,
+  "alt": "An email with an Approve and a Decline button. The workflow waits until someone presses one",
+  "loop": true
+ },
+ {
+  "id": "pulls",
+  "w": 940,
+  "h": 640,
+  "alt": "A pile of pull requests with their real titles and the number 111 on top",
+  "loop": false
+ }
+]

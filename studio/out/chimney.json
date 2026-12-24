@@ -1,0 +1,30 @@
+[
+ {
+  "id": "apart",
+  "w": 1180,
+  "h": 640,
+  "alt": "Chimney 80 coming apart: base, Raspberry Pi 5 with its SATA board, four SSDs, orange sleeve, fan, cap and the only four screws",
+  "loop": true
+ },
+ {
+  "id": "air",
+  "w": 560,
+  "h": 640,
+  "alt": "The case cut open: cool air goes in under the case, rises past the drives and the fan blows it out of the top like smoke from a chimney",
+  "loop": true
+ },
+ {
+  "id": "print",
+  "w": 900,
+  "h": 640,
+  "alt": "The orange sleeve on the print bed, half done: the nozzle lays the next layer",
+  "loop": false
+ },
+ {
+  "id": "drawing",
+  "w": 940,
+  "h": 640,
+  "alt": "Drawing of Chimney 80, half cut open, with its real measurements: 102 by 102 by 186 millimetres",
+  "loop": false
+ }
+]

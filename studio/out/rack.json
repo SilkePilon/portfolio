@@ -1,0 +1,30 @@
+[
+ {
+  "id": "rack",
+  "w": 540,
+  "h": 640,
+  "alt": "The home rack, a printed KWS Rack v2 with big handles: round displays on top, a row of Raspberry Pis, a white network switch full of cables and three HP EliteDesk minis",
+  "loop": false
+ },
+ {
+  "id": "close",
+  "w": 1080,
+  "h": 640,
+  "alt": "The top of the rack up close: a handle, the round displays and the Raspberry Pis with their network cables",
+  "loop": false
+ },
+ {
+  "id": "push",
+  "w": 1180,
+  "h": 640,
+  "alt": "One changed line in a YAML file sends a block to each of the seven nodes, and the sign turns to Synced",
+  "loop": true
+ },
+ {
+  "id": "nodes",
+  "w": 820,
+  "h": 640,
+  "alt": "The seven nodes of the cluster: a stack of three HP EliteDesk minis with four Raspberry Pi 5s around it, each with its fan and silver cooler",
+  "loop": false
+ }
+]

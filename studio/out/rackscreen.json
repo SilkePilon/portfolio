@@ -1,0 +1,30 @@
+[
+ {
+  "id": "bar",
+  "w": 1180,
+  "h": 640,
+  "alt": "RackScreen: a bar with four round displays, wired to a Raspberry Pi. They show CPU load, ready nodes, the ISS over the Earth and running pods",
+  "loop": true
+ },
+ {
+  "id": "iss",
+  "w": 720,
+  "h": 640,
+  "alt": "The ISS display up close: the space station crosses the Atlantic towards Europe, its next stretch dashed",
+  "loop": false
+ },
+ {
+  "id": "show",
+  "w": 1180,
+  "h": 640,
+  "alt": "A pixel-art show that runs across all four displays: a cat jumps from gable to gable after a gull with a fish",
+  "loop": true
+ },
+ {
+  "id": "dials",
+  "w": 860,
+  "h": 640,
+  "alt": "Many RackScreen dials: memory, temperature, power, weather, wind, rain, moon, sunset and a 3D print",
+  "loop": false
+ }
+]

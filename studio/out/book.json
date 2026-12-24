@@ -1,0 +1,30 @@
+[
+ {
+  "id": "walk",
+  "w": 1000,
+  "h": 640,
+  "alt": "A small bot walks through a world of blocks and does what the nodes above it say: mine, craft, drop",
+  "loop": true
+ },
+ {
+  "id": "cards",
+  "w": 1120,
+  "h": 640,
+  "alt": "Two wired nodes: mine 2 oak logs, then craft a crafting table",
+  "loop": false
+ },
+ {
+  "id": "prompt",
+  "w": 920,
+  "h": 640,
+  "alt": "A sentence typed in the prompt field turns into a node that drops an item",
+  "loop": true
+ },
+ {
+  "id": "open",
+  "w": 700,
+  "h": 640,
+  "alt": "An open book made of blocks: a small world with a bot on the left page and its nodes on the right page",
+  "loop": false
+ }
+]

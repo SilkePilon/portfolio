@@ -1,0 +1,30 @@
+[
+ {
+  "id": "switch",
+  "w": 1080,
+  "h": 640,
+  "alt": "A switch with a yellow key as its knob. It slides from Subscription to API key and back",
+  "loop": true
+ },
+ {
+  "id": "menu",
+  "w": 720,
+  "h": 640,
+  "alt": "The Keyshift menu in the top bar: usage of Claude Code, credit left on the Backup key and the sign-in in use",
+  "loop": false
+ },
+ {
+  "id": "limit",
+  "w": 1080,
+  "h": 640,
+  "alt": "The session meter reaches 95 percent and the sign next to it flips from Subscription to Backup key",
+  "loop": true
+ },
+ {
+  "id": "ring",
+  "w": 600,
+  "h": 640,
+  "alt": "Three keys on a ring. The tag on the yellow one says Backup, 82.29 dollars left",
+  "loop": false
+ }
+]

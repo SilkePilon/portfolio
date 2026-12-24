@@ -1,0 +1,30 @@
+[
+ {
+  "id": "book",
+  "w": 1080,
+  "h": 640,
+  "alt": "A course reader lies open. The text turns into a map with a road, a windmill and lessons 2.1, 2.2 and 2.3",
+  "loop": true
+ },
+ {
+  "id": "quiz",
+  "w": 1040,
+  "h": 640,
+  "alt": "A quiz battle question with four coloured answers. Astronomy is correct",
+  "loop": true
+ },
+ {
+  "id": "cards",
+  "w": 640,
+  "h": 640,
+  "alt": "Flashcard: a stakeholder is a person or group with an interest in the organisation. Buttons: Again, Hard, Good, Easy",
+  "loop": false
+ },
+ {
+  "id": "podium",
+  "w": 760,
+  "h": 640,
+  "alt": "Three players on the podium of a quiz battle that was started in Discord with /battle",
+  "loop": false
+ }
+]

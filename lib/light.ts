@@ -1,0 +1,2 @@
+export const PATIENCE = 10_000
+export const before = `(function(){var d=document.documentElement.dataset,q=new URLSearchParams(location.search),m=function(s){return matchMedia(s).matches},n=m('(prefers-color-scheme: dark)');try{var v=localStorage.getItem('light');if(v)n=v==='night'}catch(e){}if(q.has('night'))n=true;if(q.has('day'))n=false;d.night=n?'1':'';if((q.has('still')&&!q.has('open'))||m('(prefers-reduced-motion: reduce)'))d.still='1';d.open='wait';window.late=setTimeout(function(){if(d.open==='wait')d.open='late'},${PATIENCE})})()`
