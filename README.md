@@ -49,5 +49,5 @@ They are React components in `studio/`. With `pnpm dev` running, `node tools/ren
 Publishing a GitHub release builds `ghcr.io/silkepilon/portfolio:<version>`. The site runs on my [homelab](https://github.com/SilkePilon/homelab) from `apps/sites/portfolio`, where Argo CD picks up the new version.
 
 ```bash
-docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.0.0
+docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.1.0
 ```
