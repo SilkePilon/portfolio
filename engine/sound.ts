@@ -8,9 +8,10 @@ export class Sound {
   on = true
 
   constructor() { try { this.on = localStorage.getItem('sound') !== 'off' } catch {} }
+  get blocked() { return this.on && this.ctx?.state !== 'running' }
+  close() { void this.ctx?.close(); this.ctx = null }
   wake() {
     if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return }
-    try { sessionStorage.setItem('heard', '1') } catch {}
     this.ctx = new AudioContext(); this.out = this.ctx.createGain(); this.out.gain.value = this.on ? 0.5 : 0
     const squash = this.ctx.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 4
     this.out.connect(squash).connect(this.ctx.destination)

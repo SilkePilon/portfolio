@@ -12,6 +12,7 @@ const about = {
   worked: 'Has worked with n8n, Resend, Swisslog Healthcare, GitButler and Landstede. What the work for Swisslog Healthcare, GitButler and Landstede was is not known here.',
   study: 'Student at Windesheim, a university of applied sciences.',
   year: `${n(contributions)} contributions on GitHub in ${year}, up to ${say(until)}.`,
+  blog: 'Writes a blog at silkepilon.dev/blog about what they learn while building things. It has an RSS feed at silkepilon.dev/rss.xml. Which posts there are is not known here.',
   contact: `Contact: ${links.mail}, github.com/SilkePilon, linkedin.com/in/silke-pilon, silkepilon.dev.`,
 } as const
 const more: Partial<Record<ProjectId, string>> = {

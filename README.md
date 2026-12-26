@@ -1,6 +1,6 @@
 # silkepilon.dev
 
-The personal site of Silke Pilon: who I am, where I work and what I build. The front page is a street pole drawn with three.js. Its signs, lights and cabinet lead to the work page, the music I am playing, a wall of stickers and a box where visitors can ask an AI about my work.
+The personal site of Silke Pilon: who I am, where I work and what I build. The front page is a street pole drawn with three.js. Its signs, lights and cabinet lead to the work page, the blog, the music I am playing, a wall of stickers and a box where visitors can ask an AI about my work.
 
 Built with Next.js 16, React 19, three.js, the Vercel AI SDK and the Claude API.
 
@@ -40,6 +40,24 @@ To connect Spotify, add the client ID and secret, open http://127.0.0.1:4400/api
 
 Spending limits, models and the way the Ask box works are described in [lib/ai/README.md](lib/ai/README.md).
 
+## Write a post
+
+Every post is a Markdown file in `content/blog`. The file name becomes the address, so `my-homelab.md` is `/blog/my-homelab`.
+
+```markdown
+---
+title: My homelab
+summary: One sentence for the list and the RSS feed.
+date: 2027-01-15
+---
+
+The text starts here.
+```
+
+Two lines are optional. `board: Homelab` puts a shorter title on the board of the street pole, which has room for three lines of ten letters. `draft: true` shows the post with `pnpm dev` but leaves it out of the build.
+
+Put pictures in `public/blog` and link them as `/blog/name.webp`. A new post goes live with the next release, on `/blog` and in `/rss.xml`.
+
 ## Pictures on the work page
 
 They are React components in `studio/`. With `pnpm dev` running, `node tools/render-work.mjs <project>` renders them to `public/work`, and `node tools/collect.mjs` updates the list in `lib/shots.json`. This needs ffmpeg and Chromium from Playwright.
@@ -49,5 +67,5 @@ They are React components in `studio/`. With `pnpm dev` running, `node tools/ren
 Publishing a GitHub release builds `ghcr.io/silkepilon/portfolio:<version>`. The site runs on my [homelab](https://github.com/SilkePilon/homelab) from `apps/sites/portfolio`, where Argo CD picks up the new version.
 
 ```bash
-docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.1.0
+docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.2.0
 ```

@@ -88,6 +88,11 @@ export class Case {
   }
   private get parts() { return [this.fly.x, this.open.x, this.rise.x, this.count, U.uNight.value] }
   draw() { this.view.aim(); this.view.draw(this.scene); this.fresh.drawn(this.parts) }
+  warm() {
+    if (this.here || this.now || !this.next) return
+    this.put(this.next); this.body.visible = this.hold.visible = true; this.draw()
+    this.body.visible = false; this.draw(); this.fresh.forget()
+  }
   start() { if (this.raf) return; this.last = 0; const f = (n: number) => { this.raf = requestAnimationFrame(f); const gap = n - this.last; if (gap > 250) this.fresh.forget(); this.step(this.last ? Math.min(0.05, gap / 1000) : 0.016); this.last = n; if (this.fresh.stale(this.parts) && turn(this, n)) this.draw() }; this.raf = requestAnimationFrame(f) }
   stop() { cancelAnimationFrame(this.raf); this.raf = 0 }
   dispose() { this.stop(); this.view.dispose() }

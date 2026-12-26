@@ -1,14 +1,21 @@
 'use client'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { WorkBuild } from '@/engine/build/work'
 import { Rows, type Shot } from '@/engine/rows'
 import type { Case } from '@/engine/pole/case'
+import { accentOf } from '@/lib/accents'
+import { armed } from '@/lib/guard'
 import { work } from '@/lib/work'
 import { Back, Close, Out } from './icons'
 import { Lines } from './Lines'
 
 type Props = { on: boolean; night: boolean; calm: boolean; sound: (n: string, a?: number) => void; back: () => void; filter: string[] | null; onFilter: (f: null) => void; goto: { key: string; n: number } | null }
 
+const ZOOM = 560, LIFT = 140, ASKED = 1500
+const root = () => document.documentElement.dataset, building = () => !!root().build?.startsWith('work'), closed = () => ['wait', 'play', 'page'].includes(root().open ?? '')
+
 export function Work({ on, night, calm, sound, back, filter, onFilter, goto }: Props) {
+  const page = useRef<HTMLElement>(null), marks = useRef<HTMLDivElement>(null), finish = useRef(() => {})
   const scroller = useRef<HTMLDivElement>(null), film = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null)
   const rows = useRef<Rows | null>(null), [flat, setFlat] = useState(false), from = useRef<HTMLElement | null>(null), look = useRef<HTMLDivElement>(null), box = useRef<Case | null>(null), [at, setAt] = useState(0), [open, setOpen] = useState<{ shot: Shot; name: string } | null>(null)
   const seen = useRef(0), live = useRef({ sound, on }); live.current = { sound, on }
@@ -33,12 +40,24 @@ export function Work({ on, night, calm, sound, back, filter, onFilter, goto }: P
     return () => { dead = true; o.disconnect(); r.dispose(); box.current?.dispose(); box.current = null; c.remove(); k.remove() }
   }, [calm])
 
+  useEffect(() => { let warm = false; const t = setInterval(() => { if (root().open || root().build) return; if (!warm) { warm = true; rows.current?.warm(); return } clearInterval(t); if (stage.current?.offsetWidth) box.current?.warm() }, 900); return () => clearInterval(t) }, [calm])
   useEffect(() => { if (rows.current) rows.current.dark = night ? 1 : 0 }, [night])
+  useLayoutEffect(() => { if (on && !root().still) root().build = 'work-wait' }, [on])
   useEffect(() => {
-    const r = rows.current; if (!r) return
+    const r = rows.current, clear = () => { if (building()) delete root().build }; if (!r) { clear(); return }
     if (!on) { box.current?.stop(); box.current?.leave(); const t = setTimeout(() => r.stop(), 700); return () => clearTimeout(t) }
-    scroller.current!.scrollTop = 0; r.measure(); r.enter(calm); r.start(); box.current?.arrive(); if (stage.current!.offsetWidth) box.current?.start()
-  }, [on, calm])
+    const plain = calm || !building() || (!!goto && Date.now() - goto.n < ASKED)
+    scroller.current!.scrollTop = 0; r.measure(); r.enter(calm, plain ? 0 : 1); r.start(); box.current?.arrive(); if (stage.current!.offsetWidth) box.current?.start()
+    if (plain) { clear(); return }
+    let run: WorkBuild | null = null, over = false, timer = 0
+    const seen = [...scroller.current!.querySelectorAll<HTMLElement>('.strip')].flatMap((e, i) => { const b = e.getBoundingClientRect(); return b.height && b.top < innerHeight - 40 ? [i] : [] }).slice(0, 2), q = new URLSearchParams(location.search), held = q.get('build'); r.hold(seen)
+    const end = () => { if (over) return; over = true; clearTimeout(timer); watch.disconnect(); r.free(); clear(); run?.stop() }; finish.current = end
+    const begin = () => { r.measure(); run = new WorkBuild(page.current!, marks.current!, r, seen, { accent: accentOf(q.get('p')), sound: (n, a) => live.current.sound(n, a), done: end }); if (held === null) run.play(); else { run.at(+held); (window as unknown as { build: WorkBuild }).build = run; document.title = 'ready' } }
+    const watch = new MutationObserver(() => { if (closed()) return; watch.disconnect(); timer = window.setTimeout(begin, LIFT) })
+    if (closed()) watch.observe(document.documentElement, { attributeFilter: ['data-open'] }); else timer = window.setTimeout(begin, ZOOM)
+    return end
+  }, [on, calm]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (on ? armed(() => !building(), () => finish.current()) : undefined), [on])
   useEffect(() => { if (goto) { const i = work.findIndex(w => w.key === goto.key); if (i >= 0) setTimeout(() => jump(i), on ? 0 : 900) } }, [goto]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { rows.current?.measure() }, [filter])
   useEffect(() => { if (!on) setOpen(null) }, [on])
@@ -51,7 +70,7 @@ export function Work({ on, night, calm, sound, back, filter, onFilter, goto }: P
     addEventListener('keydown', k, true); return () => { removeEventListener('keydown', k, true); from.current?.focus({ preventScroll: true }) }
   }, [open])
 
-  return <section className="work" data-flat={flat} aria-hidden={!on} inert={!on} aria-label="My work">
+  return <section className="work" ref={page} data-flat={flat} aria-hidden={!on} inert={!on} aria-label="My work">
     <div className="sheet">
       <div className="film" ref={film} />
       <div className="scroll" ref={scroller}>
@@ -68,6 +87,7 @@ export function Work({ on, night, calm, sound, back, filter, onFilter, goto }: P
       <div className="case" ref={stage} />
       <nav aria-label="Projects"><ol style={{ '--at': at } as CSSProperties}>{work.map((w, i) => <li key={w.key} data-off={!!filter && !filter.includes(w.key)}><button type="button" aria-current={at === i} onClick={() => jump(i)}><span>{w.name}</span><i>{w.shots.length}</i></button></li>)}</ol></nav>
     </aside>
+    <div className="marks whole" ref={marks} aria-hidden="true" />
     {open && <div ref={look} className="look" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
       <figure onClick={e => e.stopPropagation()} style={{ '--w': open.shot.w, '--h': open.shot.h } as CSSProperties}>{open.shot.loop && !calm ? <video src={open.shot.src + '.mp4'} poster={open.shot.src + '.webp'} autoPlay loop muted playsInline /> : <img src={open.shot.src + '.webp'} alt={open.shot.alt} />}<figcaption>{open.shot.alt}.</figcaption></figure>
       <button type="button" className="round" aria-label="Close" autoFocus onClick={() => setOpen(null)}><Close /></button>
