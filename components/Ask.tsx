@@ -9,13 +9,13 @@ import { StickerArt } from './StickerArt'
 import type { Spot } from '@/lib/stickers'
 
 export type SiteTools = {
-  light: (night: boolean) => void; sound: (on: boolean) => void; open: (p: 'work' | 'home') => void
+  light: (night: boolean) => void; sound: (on: boolean) => void; open: (p: 'work' | 'home' | 'blog') => void
   scroll: (key: string) => void; filter: (keys: string[] | null) => void; point: (h: Hover) => void
   play: (n: string, a?: number) => void; scene: () => Scene | null; hand: () => void; stuck: (by?: number) => void
   low: (say: string) => void
   ask: () => void
 }
-const spot: Record<PoleItem, Hover> = { me: { id: 'me', sub: null }, contact: { id: 'contact', sub: null }, work: { id: 'work', sub: null }, resend: { id: 'resend', sub: null }, signal: { id: 'signal', sub: 0 }, clock: { id: 'signal', sub: 0 }, git: { id: 'signal', sub: 1 }, music: { id: 'signal', sub: 2 }, ask: { id: 'ask', sub: null } }
+const spot: Record<PoleItem, Hover> = { blog: { id: 'me', sub: null }, contact: { id: 'contact', sub: null }, work: { id: 'work', sub: null }, resend: { id: 'resend', sub: null }, signal: { id: 'signal', sub: 0 }, clock: { id: 'signal', sub: 0 }, git: { id: 'signal', sub: 1 }, music: { id: 'signal', sub: 2 }, ask: { id: 'ask', sub: null } }
 const ideas = ['Would Silke fit our team?', 'How does RackScreen draw its dials?', 'Draw a goose driving a taxi', 'Turn off the lights']
 
 const MOST = 6000
@@ -25,7 +25,7 @@ export function AskPanel({ open, close, seed, fill, tools, calm }: { open: boole
   const act = useCallback((a: SiteAction) => {
     if (a.do === 'light') { tools.play('switch'); tools.light(a.to === 'night') }
     else if (a.do === 'sound') tools.sound(a.on)
-    else if (a.do === 'open') { tools.play(a.page === 'work' ? 'whoosh' : 'back'); tools.open(a.page) }
+    else if (a.do === 'open') { tools.play(a.page === 'home' ? 'back' : 'whoosh'); tools.open(a.page) }
     else if (a.do === 'scroll') { const k = project(a.project).picture; if (k) tools.scroll(k) }
     else if (a.do === 'filter') tools.filter(a.language || a.kind ? PROJECTS.filter(p => (!a.language || p.language === a.language) && (!a.kind || p.kinds.includes(a.kind))).flatMap(p => p.picture ?? []) : null)
     else tools.point(spot[a.at])

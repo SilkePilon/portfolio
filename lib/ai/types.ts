@@ -53,11 +53,11 @@ export type EmailDraft = { to: string; subject: string; body: string; href: stri
 
 export type SealedDrawing = { drawing: Drawing; seal: string }
 
-export type PoleItem = 'me' | 'contact' | 'work' | 'resend' | 'signal' | 'clock' | 'git' | 'music' | 'ask'
+export type PoleItem = 'blog' | 'contact' | 'work' | 'resend' | 'signal' | 'clock' | 'git' | 'music' | 'ask'
 export type SiteAction =
   | { do: 'light'; to: 'day' | 'night' }
   | { do: 'sound'; on: boolean }
-  | { do: 'open'; page: 'work' | 'home' }
+  | { do: 'open'; page: 'work' | 'home' | 'blog' }
   | { do: 'scroll'; project: ProjectId }
   | { do: 'filter'; language: Language | null; kind: Kind | null }
   | { do: 'point'; at: PoleItem }

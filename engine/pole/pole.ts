@@ -32,7 +32,7 @@ export class Pole {
   all = new THREE.Group()
   private t = 0
 
-  constructor(canvas: HTMLCanvasElement, o: { accent?: Accent; preserve?: boolean; small?: boolean; me?: SignId; data?: Data } = {}) {
+  constructor(canvas: HTMLCanvasElement, o: { accent?: Accent; preserve?: boolean; small?: boolean; me?: SignId; board?: string[]; data?: Data } = {}) {
     this.view = new View(canvas, o)
     const { tint } = o.accent ?? accentOf(null), F = this.focus, all = this.all
     for (const id of ['me', 'contact', 'work', 'resend', 'signal', 'ask', 'pole', 'box'] as const) F[id] = { value: 1 }
@@ -42,7 +42,7 @@ export class Pole {
 
     all.add(solid(new THREE.CylinderGeometry(POLE, POLE, 14, 64, 1), { focus: F.pole }))
     this.loose.push(put(poleStickers({ work: AMBER }, F.pole, POLE), [0, 0, 0]))
-    this.parts.me = put(TOP[o.me ?? SIGN](F.me), [-0.01, 1.4, POLE + 0.13], -0.26)
+    this.parts.me = put(TOP[o.me ?? SIGN](F.me, o.board ?? []), [-0.01, 1.4, POLE + 0.13], -0.26)
 
     const y = 0.42, low = -1.56
     collar(y); collar(low)

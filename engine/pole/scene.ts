@@ -48,11 +48,11 @@ export class Scene {
   private film: Film | null = null; private shot: Shot | null = null; private lay!: Layout; private pose: Pose = { turn: 0, home: 1, scale: 1, lamp: 0 }
   private front = { tall: 5.4, look: new THREE.Vector3(0, -0.12, 0) }
   private dt = 1 / 60
-  private trip = 0; private tripTo = 0
+  private trip = 0; private tripTo = 0; private goal: 'work' | 'me' = 'work'
   private low = new Spring(0, 34, 11.5)
   private v = new THREE.Vector3(); private inv = new THREE.Matrix4(); private local = new THREE.Ray(); private flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
 
-  constructor(canvas: HTMLCanvasElement, private ev: Events, o: { accent?: Accent; me?: SignId; data?: Data; night?: boolean; calm?: boolean; preserve?: boolean; small?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement, private ev: Events, o: { accent?: Accent; me?: SignId; board?: string[]; data?: Data; night?: boolean; calm?: boolean; preserve?: boolean; small?: boolean } = {}) {
     this.pole = new Pole(canvas, o); this.calm = !!o.calm
     this.night.set(o.night ? 1 : 0); U.uNight.value = this.night.x
     this.pole.scene.updateMatrixWorld()
@@ -138,7 +138,7 @@ export class Scene {
   }
   private flats = new Map<Id, THREE.Box3>()
 
-  go(work: boolean, now = false) { if (work && this.opening) this.skip(); this.tripTo = work ? 1 : 0; if (now) this.trip = this.tripTo; if (work) { this.drop(); this.hover = null; this.held = null; this.low.to = 0 } }
+  go(to: 'work' | 'me' | null, now = false) { if (to && this.opening) this.skip(); this.tripTo = to ? 1 : 0; if (to) this.goal = to; if (now) this.trip = this.tripTo; if (to) { this.drop(); this.hover = null; this.held = null; this.low.to = 0 } }
   get travel() { return this.trip }
   down(on: boolean) { if (on && this.opening) this.skip(); this.low.to = on ? 1 : 0; if (this.calm) this.low.set(this.low.to); if (on) { this.held = null } }
   get isDown() { return this.low.to === 1 }
@@ -240,7 +240,7 @@ export class Scene {
 
     if (this.trip !== this.tripTo) { const d = calm ? 1 : dt / (this.tripTo ? 0.95 : 0.85); this.trip = this.tripTo ? Math.min(1, this.trip + d) : Math.max(0, this.trip - d) }
     if (this.trip > 0) {
-      const e = smooth(this.trip) * this.trip, w = this.on.work.at
+      const e = smooth(this.trip) * this.trip, w = this.on[this.goal].at
       V.look.lerp(new THREE.Vector3(w.x, w.y, w.z), smooth(clamp(this.trip * 1.7))); V.tall = mix(V.tall, 0.5, easeInOut(e)); V.roll = mix(V.roll, -9, e)
       V.centre.x = mix(this.home.x, this.size.w * 0.86, e)
     }

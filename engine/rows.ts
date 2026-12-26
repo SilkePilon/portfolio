@@ -4,7 +4,7 @@ import { Fresh, turn } from './turn'
 
 export type Shot = { id: string; w: number; h: number; alt: string; loop: boolean; src: string }
 type Card = { shot: Shot; mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; x: number; w: number; tex?: THREE.Texture; film?: THREE.Texture; video?: HTMLVideoElement; state: 0 | 1 | 2; view: number; lift: Spring; show: Spring }
-type Row = { el: HTMLElement; cards: Card[]; x: number; v: number; to: number | null; max: number; bend: number; drag: boolean; seen: number; top: number }
+type Row = { el: HTMLElement; cards: Card[]; x: number; v: number; to: number | null; max: number; bend: number; drag: boolean; seen: number; top: number; shift: number; held: boolean }
 
 const vert = `
   uniform vec2 uView, uSize; uniform vec3 uAt; uniform float uBend, uEdge, uRadius, uBow, uLift; varying vec2 vP;
@@ -53,7 +53,7 @@ export class Rows {
   }
 
   add(el: HTMLElement, shots: Shot[], bend: number) {
-    const row: Row = { el, cards: [], x: 0, v: 0, to: null, max: 0, bend, drag: false, seen: 0, top: 0 }
+    const row: Row = { el, cards: [], x: 0, v: 0, to: null, max: 0, bend, drag: false, seen: 0, top: 0, shift: 0, held: false }
     row.cards = shots.map((shot, i) => {
       const u = { uView: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(1, 1) }, uAt: { value: new THREE.Vector3() }, uBend: { value: bend }, uEdge: { value: 0 }, uRadius: { value: 600 }, uBow: { value: 0 }, uLift: { value: 0 }, uMap: { value: null as THREE.Texture | null }, uHas: { value: 0 }, uShow: { value: 0 }, uNight: this.night, uRound: { value: 18 } }
       const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, transparent: true, premultipliedAlpha: true, depthTest: false }))
@@ -93,14 +93,24 @@ export class Rows {
     }
   }
   set dark(v: number) { this.night.value = v }
-  enter(still = false) { this.rows.forEach((row, i) => { row.x = 0; row.v = 0; row.cards.forEach(c => { c.show.set(still ? 1 : 0); c.show.to = still ? 1 : 0 }); row.seen = still ? -1 : 0.62 + i * 0.09 }) }
+  lead: ((stamp: number) => void) | null = null
+  hold(l: number[]) { this.rows.forEach((row, i) => { row.held = l.includes(i); row.shift = 0; if (row.held) { row.shift = this.view.w * 1.5; row.seen = -1; row.cards.forEach(c => { c.show.set(1); c.show.to = 1 }) } }) }
+  carry(i: number, left: number) { const row = this.rows[i]; row.shift = left - this.home(i) }
+  free() { for (const row of this.rows) row.held = false }
+  home(i: number) { return this.rows[i].cards[0].x }
+  shown(i: number, x: number) { const { w } = this.view, edge = w * 0.6, r = w * 0.56, a = Math.min(Math.max(0, x - edge) / r, 1.35), z = this.rows[i].bend * r * (1 - Math.cos(a)); return edge + ((Math.min(x, edge) + r * Math.sin(a) - edge) * 1100) / (1100 - z) }
+  edge(i: number, inset: number) { const { w } = this.view, l = Array.from({ length: 160 }, (_, k) => w * (0.6 + k * 0.0045)), far = Math.min(w - inset, Math.max(...l.map(x => this.shown(i, x))) - 4); return l.find(x => this.shown(i, x) >= far) ?? w }
+  enter(still = false, late = 0) { this.rows.forEach((row, i) => { row.x = 0; row.v = 0; row.to = null; row.cards.forEach(c => { c.show.set(still ? 1 : 0); c.show.to = still ? 1 : 0 }); row.seen = still ? -1 : 0.62 + late + i * 0.09 }) }
 
+  private gone = false; private queue: (() => void)[] = []
+  warm() { const t = new THREE.DataTexture(new Uint8Array(16), 2, 2); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; this.r.initTexture(t); t.dispose(); this.r.compile(this.scene, this.cam) }
   private load(c: Card) {
     if (c.state) return
     c.state = 1
     this.loader.load(`${c.shot.src}-s.webp`, t => {
       t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter
-      c.tex = t; const u = c.mesh.material.uniforms; if (!u.uMap.value) u.uMap.value = t; c.state = 2
+      const ready = () => { if (this.gone) t.dispose(); else this.queue.push(() => { this.r.initTexture(t); c.tex = t; const u = c.mesh.material.uniforms; if (!u.uMap.value) u.uMap.value = t; c.state = 2 }) }
+      ;(t.image as HTMLImageElement).decode().then(ready, ready)
     })
   }
   private play(c: Card) {
@@ -108,13 +118,14 @@ export class Rows {
     v.addEventListener('playing', () => { const t = new THREE.VideoTexture(v); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; c.film = t; c.mesh.material.uniforms.uMap.value = t }, { once: true })
   }
 
-  start() { if (this.raf) return; this.last = 0; const f = (n: number) => { this.raf = requestAnimationFrame(f); const gap = n - this.last; if (gap > 250) this.fresh.forget(); this.step(this.last ? Math.min(0.05, gap / 1000) : 0.016); this.last = n; if (this.fresh.stale(this.parts) && turn(this, n)) this.draw() }; this.raf = requestAnimationFrame(f) }
+  start() { if (this.raf) return; this.last = 0; const f = (n: number) => { this.raf = requestAnimationFrame(f); const gap = n - this.last; if (gap > 250) this.fresh.forget(); this.lead?.(n); this.step(this.last ? Math.min(0.05, gap / 1000) : 0.016); this.last = n; if (this.fresh.stale(this.parts) && turn(this, n)) this.draw() }; this.raf = requestAnimationFrame(f) }
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; for (const r of this.rows) for (const c of r.cards) c.video?.pause() }
   get active() { return this.now }
   private now = -1
   busy = false
 
   step(dt: number) {
+    this.queue.shift()?.()
     const { w, h } = this.view, top = this.scroller.scrollTop, speed = (top - this.lastTop) / Math.max(0.001, dt); this.lastTop = top
     this.bow.to = clamp(Math.abs(speed) / 60, 0, 60); this.bow.step(dt)
     let best = 1e9, at = 0, busy = Math.abs(speed) > 1 || this.bow.x > 0.5; const parts = [w, h, this.night.value], films = !this.ev.still && !frugal()
@@ -124,6 +135,7 @@ export class Rows {
       if (row.seen > 0) { row.seen -= dt; if (row.seen <= 0) row.cards.forEach(c => { c.show.to = 1 }) }
       if (on && (row.drag || row.to !== null || Math.abs(row.v) > 6 || row.x < -0.5 || row.x > row.max + 0.5)) busy = true
       if (row.seen > 0 && on) busy = true
+      if (row.held) busy = true; else if (row.shift) { row.shift *= Math.exp(-dt * 9); if (Math.abs(row.shift) < 0.4) row.shift = 0; else if (on) busy = true }
       if (!row.drag) {
         if (row.to !== null) { const d = row.to - row.x; row.x += d * (1 - Math.exp(-dt * 9)); if (Math.abs(d) < 0.4) row.to = null }
         else {
@@ -132,13 +144,13 @@ export class Rows {
         }
       }
       for (const c of row.cards) {
-        const u = c.mesh.material.uniforms, s = c.show.step(dt), x = c.x - row.x + (1 - s) * w * 0.55
+        const u = c.mesh.material.uniforms, s = c.show.step(dt), x = c.x - row.x + row.shift + (1 - s) * w * 0.55
         c.lift.to = this.over === c && !row.drag ? 1 : 0; c.lift.step(dt)
         const vis = on && x < w * 1.5 && x + c.w > -20 && s > 0.001
         const inside = vis && x < w * 0.94 && y > -rh * 0.7 && y < h - rh * 0.3
         if (near && x < w * 2.2) this.load(c)
         c.mesh.visible = vis
-        c.view = inside && Math.abs(speed) < 900 ? c.view + dt : 0
+        c.view = inside && !row.held && Math.abs(speed) < 900 ? c.view + dt : 0
         if (c.shot.loop && !c.video && films && c.view > 0.35) this.play(c)
         if (c.video) { if (vis && c.video.paused) c.video.play().catch(() => {}); else if (!vis && !c.video.paused) c.video.pause() }
         if (on && x < w * 1.2 && Math.abs(c.show.to - s) > 0.02) busy = true
@@ -153,7 +165,7 @@ export class Rows {
   }
   private draw() { this.r.render(this.scene, this.cam); this.fresh.drawn(this.parts) }
   dispose() {
-    this.stop(); this.off.forEach(f => f())
+    this.gone = true; this.stop(); this.off.forEach(f => f())
     for (const r of this.rows) for (const c of r.cards) { c.video?.removeAttribute('src'); c.video?.load(); c.film?.dispose(); c.tex?.dispose(); c.mesh.material.dispose() }
     this.geo.dispose(); this.r.dispose()
   }

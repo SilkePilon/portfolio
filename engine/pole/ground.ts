@@ -19,7 +19,7 @@ const floorFragment = `
     gate();
   }`
 
-function floor(focus: Num) {
+export function floor(focus: Num) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 5).rotateX(-Math.PI / 2).translate(0, 0.0006, -1.4), new THREE.ShaderMaterial({
     uniforms: { ...U, uReach: { value: 9 }, uFocus: focus }, vertexShader: floorVertex, fragmentShader: floorFragment, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false,
   }))

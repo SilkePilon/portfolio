@@ -1,12 +1,13 @@
 import { accentOf, type Accent } from '@/lib/accents'
-import type { Frame, Framed, Hand, Kind, Shot } from './opening'
+import type { Frame, Hand, Kind, Shot, Who } from './opening'
 
-const tones = ({ hands: [signal, contact] }: Accent): Record<Framed, [string, string]> => ({ signal, me: ['#ffb700', '#2b1a00'], contact })
+const tones = ({ hands: [signal, contact] }: Accent): Record<Who, [string, string]> => ({ signal, me: ['#ffb700', '#2b1a00'], contact, extra: ['#ff6a38', '#2b0c00'] })
 const ARROW = 'M0 0 4.9 16.300 8.300 9.300 15.600 6.200Z'
 const FIST = 'M-8.900 2.900c0-1.700 1-2.800 2.500-2.900V-3.300c0-1.500.9-2.500 2.100-2.500.8 0 1.400.4 1.700 1 .2-1.100 1-1.800 2-1.800s1.800.7 2 1.700c.3-.6 1-1.100 1.800-1.100 1.100 0 1.900.8 2.100 2 .3-.4.9-.7 1.500-.7 1.200 0 2 .9 2 2.300V3.700c0 4.600-2.900 7.400-7.600 7.400-3.700 0-5.500-1.300-7.400-4C-7.900 5.600-8.900 4.500-8.900 2.900Z'
 const KNUCKLES = 'M-2.500-4.300v4M1.500-4.500v4.200M5.400-3.700v3.400'
 const TICKS = 'M-9.500 0h6v1h-6zM4.500 0h6v1h-6zM0-9.500h1v6H0zM0 4.500h1v6H0z'
-const TILT: Record<Framed, [number, number]> = { signal: [30, -38], me: [-26, 18], contact: [-16, 24] }
+const BEAM = 'M-4-9.500C-2-9.500-.6-9-.5-7.500V7.500C-.6 9-2 9.500-4 9.500v1C-2 10.500-.6 10 0 9 .6 10 2 10.500 4 10.500v-1C2 9.500.6 9 .5 7.500V-7.500C.6-9 2-9.500 4-9.500v-1C2-10.500.6-10 0-9-.6-10-2-10.500-4-10.500Z'
+const TILT: Record<Who, [number, number]> = { signal: [30, -38], me: [-26, 18], contact: [-16, 24], extra: [22, -20] }
 const GAP = 9, PAD = 5
 
 type Box = { root: HTMLElement; under: HTMLElement; sides: HTMLElement[]; knobs: HTMLElement[]; label: HTMLElement; w: number; h: number; wide: number; on: number }
@@ -16,8 +17,8 @@ const make = (tag: string, name: string, into: HTMLElement) => { const e = docum
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
 export class Marks {
-  private boxes: Partial<Record<Framed, Box>> = {}
-  private hands: Partial<Record<Framed, Pointer>> = {}
+  private boxes: Partial<Record<Who, Box>> = {}
+  private hands: Partial<Record<Who, Pointer>> = {}
   private digit = 7; private rest = 14
   private dpr = 1
 
@@ -30,17 +31,17 @@ export class Marks {
     c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; this.digit = c.measureText('0000000000').width / 10; this.rest = c.measureText(' × ').width
   }
 
-  private box(id: Framed): Box {
+  private box(id: Who): Box {
     const root = make('div', 'mark-box', this.host), under = make('div', 'mark-box', this.below), sides = [0, 1, 2, 3].map(() => make('i', '', under)), knobs = [0, 1, 2, 3].map(() => make('b', '', root)), label = make('span', '', root)
     this.measure(label)
     return (this.boxes[id] = { root, under, sides, knobs, label, w: -1, h: -1, wide: 0, on: -1 })
   }
 
-  private pointer(id: Framed, name: string): Pointer {
+  private pointer(id: Who, name: string): Pointer {
     const root = make('div', 'mark-hand', this.host), smear = make('div', '', root), inner = make('div', '', smear), shape = make('div', 'shape', inner), tag = make('span', '', inner)
     root.style.setProperty('--tone', this.tones[id][0]); root.style.setProperty('--text', this.tones[id][1]); root.dataset.id = id; tag.textContent = name
     const twice = (d: string, more = '') => `<path class="edge" d="${d}"/><path d="${d}"/>${more}`
-    shape.innerHTML = `<svg viewBox="-24 -24 48 48" data-k="arrow">${twice(ARROW)}</svg><svg viewBox="-24 -24 48 48" data-k="cross">${twice(TICKS)}</svg><svg viewBox="-24 -24 48 48" data-k="grab">${twice(FIST, `<path class="crease" d="${KNUCKLES}"/>`)}</svg>`
+    shape.innerHTML = `<svg viewBox="-24 -24 48 48" data-k="arrow">${twice(ARROW)}</svg><svg viewBox="-24 -24 48 48" data-k="cross">${twice(TICKS)}</svg><svg viewBox="-24 -24 48 48" data-k="grab">${twice(FIST, `<path class="crease" d="${KNUCKLES}"/>`)}</svg><svg viewBox="-24 -24 48 48" data-k="text">${twice(BEAM)}</svg>`
     return (this.hands[id] = { root, smear, inner, shape, tag, kind: '', on: -1, blur: -1, name: -1, moves: false })
   }
 
@@ -48,8 +49,8 @@ export class Marks {
     this.dpr = window.devicePixelRatio || 1
     for (const f of s.frames) this.frame(f)
     for (const h of s.hands) this.hand(h)
-    for (const id in this.boxes) { const b = this.boxes[id as Framed]!; if (b.on && !s.frames.some(f => f.id === id)) { b.on = 0; b.root.style.opacity = b.under.style.opacity = '0' } }
-    for (const id in this.hands) { const p = this.hands[id as Framed]!; if (p.on && !s.hands.some(h => h.id === id)) { p.on = 0; p.root.style.opacity = '0' } }
+    for (const id in this.boxes) { const b = this.boxes[id as Who]!; if (b.on && !s.frames.some(f => f.id === id)) { b.on = 0; b.root.style.opacity = b.under.style.opacity = '0' } }
+    for (const id in this.hands) { const p = this.hands[id as Who]!; if (p.on && !s.hands.some(h => h.id === id)) { p.on = 0; p.root.style.opacity = '0' } }
   }
 
   private frame(f: Frame) {

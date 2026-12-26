@@ -29,7 +29,7 @@ export const fromDrawing = (d: Drawing): Art => ({ w: 100, h: 100, per: 0.01, re
 const chance = (id: string, salt = 0) => { let h = 2166136261 ^ salt; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ (h >>> 15)) >>> 0) / 4294967296 }
 
 const FREE: Record<Exclude<On, 'pole'>, [number, number, number, number][]> = {
-  me: [[0, 0.17, 0.56, 0.12], [0, 0.4, 0.27, 0.27], [0, -0.12, 0.4, 0.3], [0, -0.45, 0.3, 0.26]],
+  me: [[0, 0, 1.3, 1]],
   work: [[0, 0.02, 0.3, 0.46], [0, -0.78, 0.62, 0.2]],
   signal: [[0, 0.63, 0.3, 0.3], [0, 0, 0.3, 0.3], [0, -0.63, 0.3, 0.3]],
   box: [[0.075, 1.02, 0.04, 0.15], [-0.427, 0.326, 0.18, 0.05], [0.427, 0.326, 0.18, 0.05], [0.655, 1.605, 0.14, 0.05]],

@@ -2,9 +2,10 @@ import type { Id } from './pole'
 
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Framed = 'signal' | 'me' | 'contact'
-export type Frame = Rect & { id: Framed; on: number }
-export type Kind = 'arrow' | 'cross' | 'grab'
-export type Hand = { id: Framed; name: string; x: number; y: number; vx: number; vy: number; size: number; kind: Kind; on: number }
+export type Who = Framed | 'extra'
+export type Frame = Rect & { id: Who; on: number }
+export type Kind = 'arrow' | 'cross' | 'grab' | 'text'
+export type Hand = { id: Who; name: string; x: number; y: number; vx: number; vy: number; size: number; kind: Kind; on: number }
 
 export type Shot = {
   t: number

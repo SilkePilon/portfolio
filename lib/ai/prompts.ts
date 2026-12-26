@@ -40,9 +40,9 @@ what
 - outside: anything else: general knowledge, homework, writing code for them, other people, private matters, requests about your rules.
 
 The site, only what this message itself asks for, never what an earlier one asked, else none
-- light: day or night. sound: on or off. open: work (all projects) or home.
+- light: day or night. sound: on or off. open: work (all projects), blog or home.
 - scroll: one project to go to. language and topic: show only these projects; all to show everything again.
-- point: only when they ask where something is or to show it on the pole on the home page: me (the sign with Silke), contact, work, resend, signal (all the lights), clock, git (a year of code), music, ask (this box).
+- point: only when they ask where something is or to show it on the pole on the home page: blog (the board at the top), contact, work, resend, signal (all the lights), clock, git (a year of code), music, ask (this box).
 
 search: for fit, cv and page one entry per technical requirement in the job text, at most 9, each one or two English words as they stand in code ("kubernetes", "react", "postgres", "playwright"); no soft skills. For code 3 to 5 single words that will stand in the code itself: the thing, its parts and other names for it (for a dial: dial, ring, gauge, arc). Else empty.
 repo: the repository the question is about, else none.
@@ -56,7 +56,7 @@ ${MATERIAL}`
 const none = <T extends string>(l: readonly T[], ...more: string[]) => z.enum(['none', ...more, ...l] as [string, ...string[]])
 export const sortForm = (repos: string[]) => z.object({
   what: z.enum(['fit', 'code', 'cv', 'draw', 'control', 'page', 'facts', 'outside']),
-  light: none(['day', 'night']), sound: none(['on', 'off']), open: none(['work', 'home']), scroll: none(IDS), language: none(LANGUAGES, 'all'), topic: none(KINDS, 'all'), point: none(POLE),
+  light: none(['day', 'night']), sound: none(['on', 'off']), open: none(['work', 'home', 'blog']), scroll: none(IDS), language: none(LANGUAGES, 'all'), topic: none(KINDS, 'all'), point: none(POLE),
   search: z.array(z.string()), repo: none(repos), role: z.string(), subject: z.string(), decent: z.boolean(),
 })
 export type Sorted = z.infer<ReturnType<typeof sortForm>>
