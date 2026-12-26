@@ -14,6 +14,7 @@ const type = Array.from({ length: 70 }, (_, i) => ({ x: 80 + (i % 35) * 14, y: i
 const front: HomeLay = { w: 1440, h: 900, type, end: [75, 0], words: { me: r(212, 111, 62, 41), signal: r(290, 111, 150, 41), contact: r(505, 111, 90, 41) }, about: r(63, 180, 478, 333), stack: r(63, 555, 476, 137), ask: r(75, 720, 462, 46), feet: r(65, 800, 240, 40), logos: (['me', 'me', 'me', 'me', 'signal', 'signal', 'signal', 'signal', 'contact', 'contact', 'contact', 'extra', 'contact', 'extra', 'extra'] as const).map((who, i) => ({ who, rect: r(90 + (i % 4) * 110, 220 + i * 28, i % 5 ? 26 : 71, 26) })) }
 const small: HomeLay = { ...front, w: 390, h: 844, words: {}, about: null, stack: null, ask: null, feet: null, logos: [] }
 
+const broken = (v: unknown): boolean => (typeof v === 'number' ? Number.isNaN(v) : !!v && typeof v === 'object' && Object.values(v).some(broken))
 const plays = [['blog', assemble, BUILD.end], ['post', turnPage, TURN.end], ['back', turnBack, RETURN.end]] as const
 test.each(plays)('%s ends with everything in place and no cursors', (_, run, end) => {
   for (const l of [lay, bare]) {
@@ -25,7 +26,7 @@ test.each(plays)('%s ends with everything in place and no cursors', (_, run, end
   }
 })
 test.each(plays)('%s never shows a number that is not one', (_, run, end) => {
-  for (const l of [lay, bare]) { if (run === turnPage && !l.list) continue; for (let t = 0; t <= end; t += 1 / 60) expect(JSON.stringify(run(t, l))).not.toMatch(/null,"y"|NaN/) }
+  for (const l of [lay, bare]) { if (run === turnPage && !l.list) continue; for (let t = 0; t <= end; t += 1 / 60) expect(broken(run(t, l))).toBe(false) }
 })
 test('going back keeps what was already there', () => {
   for (let t = 0; t <= RETURN.end; t += 0.05) { const s = turnBack(t, lay); expect(s.paper).toBe(lay.paper); expect(s.back).toEqual({ x: 0, y: 0, size: 1 }); expect(s.bench).toEqual({ x: 0, y: 0, size: 1 }); expect(s.bird.on).toBe(true); expect(s.feed).toBeGreaterThan(8) }
@@ -34,7 +35,7 @@ test('the front page ends with all of its text', () => {
   for (const l of [front, small, { ...front, stack: null, ask: null, feet: null, logos: front.logos.slice(0, 9) }]) {
     const { end } = home(0, l), s = home(end, l); expect(end).toBeGreaterThanOrEqual(HOME.end); expect(end).toBeLessThan(5.1); expect(s.done).toBe(true); expect(s.hands).toEqual([]); expect(s.frames).toEqual([]); expect(s.caret).toBeNull(); expect(s.head).toBe(type.length); expect(s.logos.every(g => g.on && g.down)).toBe(true); s.logos.forEach((g, i) => { expect(g).toMatchObject({ x: l.logos[i].rect.x, y: l.logos[i].rect.y, lean: 0 }); expect(g.size).toBeCloseTo(1, 2) }); expect(s.about).toBe(1); expect(s.stack).toBe(1); expect(s.ask).toBe(1)
     expect(Math.min(s.aboutText, s.stackText)).toBeGreaterThan(1); expect(s.lit).toEqual({ me: true, signal: true, contact: true }); expect(s.feet).toBeCloseTo(0, 1)
-    for (let t = 0; t <= end; t += 1 / 60) { const f = home(t, l); expect(JSON.stringify(f)).not.toContain('NaN'); for (const h of f.hands) expect(Number.isFinite(h.x + h.y + h.size)).toBe(true) }
+    for (let t = 0; t <= end; t += 1 / 60) { const f = home(t, l); expect(broken(f)).toBe(false); for (const h of f.hands) expect(Number.isFinite(h.x + h.y + h.size)).toBe(true) }
   }
 })
 test('a logo goes with its cursor until it lands, at a pace you can follow', () => {
@@ -52,7 +53,7 @@ test('the work page ends with its strips, list and text in place', () => {
   const strip = { y: 400, from: 960, to: 75, hand: (x: number) => Math.min(1015, x + 46) }, full: WorkLay = { w: 1440, h: 900, type: type.slice(0, 17), end: [135, 0], strips: [strip, { ...strip, y: 760 }], nav: r(1080, 480, 340, 300) }
   for (const l of [full, { ...full, strips: [strip], nav: null }, { ...full, strips: [], nav: null }]) {
     const s = work(WORK.end, l); expect(s.done).toBe(true); expect(s.hands).toEqual([]); expect(s.frames).toEqual([]); expect(s.caret).toBeNull(); expect(s.head).toBe(17); expect(s.strips).toEqual(l.strips.map(() => 75)); expect(s.nav).toBe(1)
-    for (let t = 0; t <= WORK.end; t += 1 / 60) for (const h of work(t, l).hands) expect(Number.isFinite(h.x + h.y + h.size)).toBe(true)
+    for (let t = 0; t <= WORK.end; t += 1 / 60) expect(broken(work(t, l))).toBe(false)
   }
   expect(work(0, full).strips[0]).toBeGreaterThan(strip.from); expect([0, 1, 2].map(i => written(WORK.end, i))).toEqual([1, 1, 1])
   for (let t = WORK.strips[0].grab; t < WORK.strips[0].drop; t += 0.02) { const s = work(t, full), h = s.hands.find(h => h.id === 'me')!; expect(h.kind).toBe('grab'); expect(h.x).toBeCloseTo(strip.hand(s.strips[0]), 5) }

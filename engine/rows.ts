@@ -100,7 +100,7 @@ export class Rows {
   home(i: number) { return this.rows[i].cards[0].x }
   shown(i: number, x: number) { const { w } = this.view, edge = w * 0.6, r = w * 0.56, a = Math.min(Math.max(0, x - edge) / r, 1.35), z = this.rows[i].bend * r * (1 - Math.cos(a)); return edge + ((Math.min(x, edge) + r * Math.sin(a) - edge) * 1100) / (1100 - z) }
   edge(i: number, inset: number) { const { w } = this.view, l = Array.from({ length: 160 }, (_, k) => w * (0.6 + k * 0.0045)), far = Math.min(w - inset, Math.max(...l.map(x => this.shown(i, x))) - 4); return l.find(x => this.shown(i, x) >= far) ?? w }
-  enter(still = false, late = 0) { this.rows.forEach((row, i) => { row.x = 0; row.v = 0; row.cards.forEach(c => { c.show.set(still ? 1 : 0); c.show.to = still ? 1 : 0 }); row.seen = still ? -1 : 0.62 + late + i * 0.09 }) }
+  enter(still = false, late = 0) { this.rows.forEach((row, i) => { row.x = 0; row.v = 0; row.to = null; row.cards.forEach(c => { c.show.set(still ? 1 : 0); c.show.to = still ? 1 : 0 }); row.seen = still ? -1 : 0.62 + late + i * 0.09 }) }
 
   private gone = false; private queue: (() => void)[] = []
   warm() { const t = new THREE.DataTexture(new Uint8Array(16), 2, 2); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; this.r.initTexture(t); t.dispose(); this.r.compile(this.scene, this.cam) }

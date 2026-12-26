@@ -10,7 +10,7 @@ This site used to be a normal portfolio. Now it is a street pole, drawn in 3D, w
 
 Everything on the pole is made in code with three.js. There are no 3D files to download. The signs are flat shapes with some thickness, and the shader gives them a line around the edge, so they look drawn.
 
-The board at the top has 34 small flaps. They show the titles of my posts, and you can flip them with your mouse. The cursors that build the page are normal HTML elements, moved by one function that knows where everything is at any moment.
+The board at the top has 34 flaps. They show the titles of my posts, and you can flip them with your mouse. The cursors that build the page are normal HTML elements, moved by one function that knows where everything is at any moment.
 
 ## What comes next
 

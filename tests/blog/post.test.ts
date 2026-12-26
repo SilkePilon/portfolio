@@ -27,7 +27,7 @@ test('newest first, and the board shows titles or the date', () => {
   expect(day('2026-12-06')).toBe('6 December 2026')
   expect(boardLines([])).toEqual(['First post soon']); expect(boardLines([old])).toEqual(['Old', '1 January 2026']); expect(boardLines([fresh, old])).toEqual(['Fresh', 'Old']); expect(boardLines(Array(9).fill(old))).toHaveLength(5)
 })
-test('Markdown becomes safe HTML', async () => {
+test('Markdown becomes HTML', async () => {
   expect(await html('[a](/work) [b](https://x.dev/?a=1&b=2 "T")')).toBe('<p><a href="/work">a</a> <a href="https://x.dev/?a=1&amp;b=2" title="T" target="_blank" rel="noreferrer">b</a></p>\n')
   expect(await html('![a "b"](/i.png)')).toBe('<p><img src="/i.png" alt="a &quot;b&quot;" loading="lazy" decoding="async"></p>\n')
   expect(await html('```ts\na < b\n```')).toBe('<pre tabindex="0"><code>a &lt; b</code></pre>\n')

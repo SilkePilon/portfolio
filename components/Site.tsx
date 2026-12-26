@@ -51,12 +51,13 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
   const music = useMusic(ready), live = useRef({ card, ask, away, page, inCard: false, shown, known: false }); live.current = { ...live.current, card, ask, away, page, shown }
   const play = useCallback((n: string, a?: number) => sounds.current?.play(n, a), [])
 
-  const go = useCallback((to: '/' | '/work' | '/blog') => {
+  const later = useRef(0), go = useCallback((to: '/' | '/work' | '/blog') => {
+    clearTimeout(later.current)
     const from = pageOf(location.pathname); if (location.pathname === to) { setNext(null); return }
     if (from !== 'blog' && to !== '/blog') { history.pushState(null, '', to); return }
-    setNext(pageOf(to)); if (from === 'blog') setTimeout(() => router.push(to, { scroll: false }), FADE); else router.push(to, { scroll: false })
+    setNext(pageOf(to)); if (from === 'blog') later.current = window.setTimeout(() => router.push(to, { scroll: false }), FADE); else router.push(to, { scroll: false })
   }, [router])
-  useEffect(() => setNext(null), [path])
+  useEffect(() => { setNext(null); return () => clearTimeout(later.current) }, [path])
   const light = useCallback((on: boolean) => { setNight(on); document.documentElement.dataset.night = on ? '1' : ''; scene.current?.setNight(on); try { localStorage.setItem('light', on ? 'night' : 'day') } catch {} }, [])
   const noise = useCallback((on: boolean) => { setLoud(on); sounds.current?.set(on); if (on) setTimeout(() => sounds.current?.play('hover'), 60) }, [])
 
