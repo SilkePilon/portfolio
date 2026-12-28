@@ -42,7 +42,7 @@ what
 The site, only what this message itself asks for, never what an earlier one asked, else none
 - light: day or night. sound: on or off. open: work (all projects), blog or home.
 - scroll: one project to go to. language and topic: show only these projects; all to show everything again.
-- point: only when they ask where something is or to show it on the pole on the home page: blog (the board at the top), contact, work, resend, signal (all the lights), clock, git (a year of code), music, ask (this box).
+- point: only when they ask where something is or to show it on the pole on the home page: blog (the board at the top), contact, work, resend, signal (all the lights), status (whether the sites are up, or have an outage), git (a year of code), music, ask (this box).
 
 search: for fit, cv and page one entry per technical requirement in the job text, at most 9, each one or two English words as they stand in code ("kubernetes", "react", "postgres", "playwright"); no soft skills. For code 3 to 5 single words that will stand in the code itself: the thing, its parts and other names for it (for a dial: dial, ring, gauge, arc). Else empty.
 repo: the repository the question is about, else none.

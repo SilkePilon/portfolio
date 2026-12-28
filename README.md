@@ -1,6 +1,6 @@
 # silkepilon.dev
 
-The personal site of Silke Pilon: who I am, where I work and what I build. The front page is a street pole drawn with three.js. Its signs, lights and cabinet lead to the work page, the blog, the music I am playing, a wall of stickers and a box where visitors can ask an AI about my work.
+The personal site of Silke Pilon: who I am, where I work and what I build. The front page is a street pole drawn with three.js. Its signs, lights and cabinet lead to the work page, the blog, the status of my sites, the music I am playing, a wall of stickers and a box where visitors can ask an AI about my work.
 
 Built with Next.js 16, React 19, three.js, the Vercel AI SDK and the Claude API.
 
@@ -27,6 +27,8 @@ The site opens on http://127.0.0.1:4400. Every key in `.env.local` is optional. 
 | `CLIENT_IP_HEADER` | header with the visitor's address when a proxy sets one, such as `cf-connecting-ip` |
 
 To connect Spotify, add the client ID and secret, open http://127.0.0.1:4400/api/music/connect and sign in. The refresh token stops working after 180 days, then do this again.
+
+The top light shows whether everything on <https://status.silkepilon.dev> is up. It reads the public pages of [Kener](https://kener.ing), so it needs no key. The address is `links.status` in `lib/facts.ts`.
 
 ## Commands
 
@@ -67,5 +69,5 @@ They are React components in `studio/`. With `pnpm dev` running, `node tools/ren
 Publishing a GitHub release builds `ghcr.io/silkepilon/portfolio:<version>`. The site runs on my [homelab](https://github.com/SilkePilon/homelab) from `apps/sites/portfolio`, where Argo CD picks up the new version.
 
 ```bash
-docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.2.0
+docker run -p 3000:3000 --env-file .env.local -v portfolio-data:/data ghcr.io/silkepilon/portfolio:3.3.0
 ```

@@ -1,4 +1,4 @@
-import type { Track } from './part'
+import type { Health, Status, Track } from './part'
 
 export class Dots {
   readonly px: Uint8Array
@@ -33,6 +33,7 @@ const BIG = read({
   8: '.###./#...#/#...#/#...#/.###./#...#/#...#/#...#/.###.',
   9: '.###./#...#/#...#/#...#/#...#/.####/....#/...#./.##..',
   '.': '../../../../../../../##/##',
+  '/': '....#/....#/...#./...#./..#../.#.../.#.../#..../#....',
   k: '#..../#..../#..../#..#./#.#../##.../#.#../#..#./#...#',
   ' ': '...',
 })
@@ -108,14 +109,6 @@ export function strip(text: string, font: 'small' | 'big' = 'small'): Strip {
 
 export const canWrite = (s: string) => { const l = [...s.normalize('NFD')].filter(c => !/[\s\u0300-\u036f]/.test(c)); return l.length > 0 && l.filter(c => SMALL.has(SAME[c] ?? c)).length >= l.length * 0.7 }
 
-function digit(d: Dots, ch: string, x: number, y: number, up = 0, v = 255) {
-  const g = BIG.get(ch); if (!g) return
-  g.rows.forEach((r, i) => {
-    const row = i - up, k = row < -1 || row > 9 ? 0 : row < 0 || row > 8 ? 0.25 : 1
-    if (k) for (let a = 0; a < r.length; a++) if (r[a] === '#') d.put(x + a, y + row, v * k)
-  })
-}
-
 export type Look = { t: number; dt: number; over: boolean; calm: boolean }
 export type Program = (d: Dots, s: Look) => void
 
@@ -134,34 +127,53 @@ function turn(rest: Program, over: Program, wants: (s: Look) => boolean, time = 
   }
 }
 
-export function clock(now: () => Date): Program {
-  const zone = { timeZone: 'Europe/Amsterdam' } as const
-  const hm = new Intl.DateTimeFormat('en-GB', { ...zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), day = new Intl.DateTimeFormat('en-GB', { ...zone, day: 'numeric' }), month = new Intl.DateTimeFormat('en-GB', { ...zone, month: 'short' })
-  const old = [' ', ' ', ' ', ' '], cur = [' ', ' ', ' ', ' '], p = [1, 1, 1, 1], at = [0, 6, 14, 20]
-  let minute = -1, date: Strip | undefined, lift = 0
-  return (d, s) => {
-    const n = now(), ms = n.getTime(), m = Math.floor(ms / 60000)
-    if (m !== minute) {
-      minute = m
-      const h = hm.format(n).replace(/\D/g, '')
-      for (let i = 0; i < 4; i++) if (h[i] !== cur[i]) { old[i] = cur[i]; cur[i] = h[i]; p[i] = -(3 - i) * 0.12 }
-      date = strip(`${day.format(n)} ${month.format(n).slice(0, 3)}`)
-    }
-    lift = s.calm ? +s.over : Math.min(1, Math.max(0, lift + (s.over ? 1 : -1) * s.dt / 0.4))
-    const x = X0, y = Y0 - 4 - Math.round(ease(lift) * 5)
-    for (let i = 0; i < 4; i++) {
-      p[i] = s.calm ? 1 : Math.min(1, p[i] + s.dt / 0.6)
-      const r = Math.round(ease(p[i]) * 11)
-      if (r < 11) digit(d, old[i], x + at[i], y, r)
-      digit(d, cur[i], x + at[i], y, r - 11)
-    }
-    const beat = (ms % 1000) / 1000, on = s.calm || beat < 0.5 ? 255 : beat < 0.55 || beat > 0.95 ? 130 : 26
-    d.put(x + 12, y + 2, on); d.put(x + 12, y + 6, on)
-    if (date && lift > 0) d.strip(date, LOW - Math.round(date.w / 2), y + 12, Math.round(230 * Math.max(0, ease(lift) * 2 - 1)))
+const X0 = 6, Y0 = 18, LOW = 19
+
+function idle(d: Dots, s: Look, y: number) {
+  const x = s.calm ? 12 : ((s.t * 7) % 40) - 7
+  for (let i = 0; i < 13; i++) { const near = Math.max(0, 1 - Math.abs(i * 2 - x) / 2.2); d.put(X0 + i * 2, y - (near > 0.5 ? 1 : 0), Math.round(96 + 159 * near)) }
+}
+
+function ticker(words: string) {
+  const art = strip(words)
+  let short = words, cutArt = art, went = 0
+  while (cutArt.w > 28 && short.length > 2) { short = short.includes(' ') ? short.slice(0, short.lastIndexOf(' ')) : short.slice(0, -1); cutArt = strip(short + (short.includes(' ') || words.startsWith(short + ' ') ? '' : '…')) }
+  const run = art.w + 14
+  return (d: Dots, s: Look, y: number, v = 255, still = s.calm) => {
+    if (still) return d.strip(cutArt, Math.min(X0 + Math.round((26 - cutArt.w) / 2), 31 - cutArt.w), y, v)
+    went += s.dt
+    const off = Math.floor(went * 12) - 24
+    for (const o of [off, off - run]) for (let a = 0; a < N; a++) { const c = o + a; if (c >= 0 && c < art.w) for (let b = 0; b < art.h; b++) if (art.on[b * art.w + c]) d.put(a, y + b - art.top, v * Math.min(1, (a + 1) / 4, (N - a) / 4)) }
+    if (off >= run) went -= run / 12
   }
 }
 
-const X0 = 6, Y0 = 18, LOW = 19
+const SHAPES: Record<Health, string[]> = {
+  up: '.............##/............###/...........###./..........###../##.......###.../###.....###..../.###...###...../..###.###....../...#####......./....###......../.....#.........'.split('/'),
+  down: '##.......##/###.....###/.###...###./..###.###../...#####.../....###..../...#####.../..###.###../.###...###./###.....###/##.......##'.split('/'),
+  degraded: '###/###/###/###/###/###/###/.../.../###/###'.split('/'),
+  maintenance: '......#....../.....###...../.....###...../............./....#####..../...#######.../...#######.../............./..#########../..#########../#############'.split('/'),
+  unknown: '.#####./##...##/##...##/.....##/....##./...##../...##../...##../......./...##../...##..'.split('/'),
+}
+
+const SHORT: Record<Health, string> = { up: 'up', down: 'down', degraded: 'issues', maintenance: 'paused', unknown: '' }
+
+export function health(now: Status | null): Program {
+  if (!now) return (d, s) => idle(d, s, Y0)
+  const shape = SHAPES[now.health], left = LOW - Math.floor(shape[0].length / 2), fine = now.health === 'up', bad = now.health === 'down' || now.health === 'degraded'
+  const n = now.sites.length, up = now.sites.filter(s => s.health === 'up').length, count = strip(`${up}/${n}`, 'big'), word = strip('up'), say = ticker(now.title), short = strip(SHORT[now.health])
+  const step = n > 9 ? 2 : 3, row = now.sites.slice(0, 13), from = LOW - Math.floor((row.length * step - 1) / 2)
+  const mark = (d: Dots, s: Look, y: number) => {
+    const sweep = (s.t % 6) * 16 - 12, beat = bad && !s.calm ? 185 + 70 * Math.sin(s.t * 3.4) : fine && !s.calm ? 205 : 255
+    shape.forEach((r, b) => { for (let a = 0; a < r.length; a++) if (r[a] === '#') d.put(left + a, y + b, Math.round(Math.min(255, beat + (fine && !s.calm ? Math.max(0, 1 - Math.abs(a - sweep) / 3) * 50 : 0)))) })
+  }
+  const rest: Program = (d, s) => {
+    mark(d, s, Y0 - 9)
+    if (fine) row.forEach((_, i) => d.box(from + i * step, Y0 + 8, step - 1, 2, 150)); else if (s.calm) d.strip(short, LOW - Math.floor(short.w / 2), Y0 + 6); else say(d, s, Y0 + 6)
+  }
+  if (now.health === 'unknown' || !n) return rest
+  return turn(rest, d => { d.strip(count, LOW - Math.floor(count.w / 2), Y0 - 7); d.strip(word, LOW - Math.floor(word.w / 2), Y0 + 6, 215) }, s => s.over)
+}
 
 export function year(weeks: number[]): Program {
   const w = weeks.slice(-52), top = Math.max(1, ...w), sum = w.reduce((a, b) => a + b, 0)
@@ -195,22 +207,9 @@ export function year(weeks: number[]): Program {
 }
 
 export function music(track: Track | null): Program {
-  const words = track ? [track.title, track.artist].find(s => s && canWrite(s)) ?? 'Now playing' : 'Nothing playing', art = strip(words)
-  let short = words, cutArt = art
-  while (cutArt.w > 28 && short.length > 2) { short = short.includes(' ') ? short.slice(0, short.lastIndexOf(' ')) : short.slice(0, -1); cutArt = strip(short + (short.includes(' ') || words.startsWith(short + ' ') ? '' : '…')) }
-  const run = art.w + 14, bars = new Float32Array(7).fill(1)
-  let went = 0, time = '', timeArt: Strip | undefined
-  const title = (d: Dots, s: Look, y: number, v = 255) => {
-    if (s.calm || (track && !track.playing)) return d.strip(cutArt, Math.min(X0 + Math.round((26 - cutArt.w) / 2), 31 - cutArt.w), y, v)
-    went += s.dt
-    const off = Math.floor(went * 12) - 24
-    for (const o of [off, off - run]) for (let a = 0; a < N; a++) { const c = o + a; if (c >= 0 && c < art.w) for (let b = 0; b < art.h; b++) if (art.on[b * art.w + c]) d.put(a, y + b - art.top, v * Math.min(1, (a + 1) / 4, (N - a) / 4)) }
-    if (off >= run) went -= run / 12
-  }
-  const idle = (d: Dots, s: Look, y: number) => {
-    const x = s.calm ? 12 : ((s.t * 7) % 40) - 7
-    for (let i = 0; i < 13; i++) { const near = Math.max(0, 1 - Math.abs(i * 2 - x) / 2.2); d.put(X0 + i * 2, y - (near > 0.5 ? 1 : 0), Math.round(96 + 159 * near)) }
-  }
+  const say = ticker(track ? [track.title, track.artist].find(s => s && canWrite(s)) ?? 'Now playing' : 'Nothing playing'), bars = new Float32Array(7).fill(1)
+  let time = '', timeArt: Strip | undefined
+  const title = (d: Dots, s: Look, y: number, v = 255) => say(d, s, y, v, s.calm || (!!track && !track.playing))
   const rest: Program = (d, s) => {
     if (!track) return idle(d, s, Y0)
     title(d, s, Y0 - 8)

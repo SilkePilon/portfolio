@@ -18,7 +18,7 @@ const about = {
 const more: Partial<Record<ProjectId, string>> = {
   opengaussian: 'Written with GTK4. Own GPU renderer in wgpu and Vulkan. Runs fully on your own machine. The building in the screenshots is Radio Kootwijk.',
   wayfarer: 'Written with GTK4. 10 stars.',
-  homelab: 'Kubernetes with Argo CD. The machines sit in a KWS Rack v2, a 3D-printed 10-inch rack designed by KWS Labs.',
+  homelab: 'Kubernetes with Argo CD. The machines sit in a KWS Rack v2, a 3D-printed 10-inch rack designed by KWS Labs. Whether the sites and tools on it are up is public at status.silkepilon.dev.',
   chimney: 'Drawn with build123d. 102 x 102 x 186 mm, 280 g of PETG.',
   storagebot: '6 stars.',
 }

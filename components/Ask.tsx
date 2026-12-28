@@ -15,7 +15,7 @@ export type SiteTools = {
   low: (say: string) => void
   ask: () => void
 }
-const spot: Record<PoleItem, Hover> = { blog: { id: 'me', sub: null }, contact: { id: 'contact', sub: null }, work: { id: 'work', sub: null }, resend: { id: 'resend', sub: null }, signal: { id: 'signal', sub: 0 }, clock: { id: 'signal', sub: 0 }, git: { id: 'signal', sub: 1 }, music: { id: 'signal', sub: 2 }, ask: { id: 'ask', sub: null } }
+const spot: Record<PoleItem, Hover> = { blog: { id: 'me', sub: null }, contact: { id: 'contact', sub: null }, work: { id: 'work', sub: null }, resend: { id: 'resend', sub: null }, signal: { id: 'signal', sub: 0 }, status: { id: 'signal', sub: 0 }, git: { id: 'signal', sub: 1 }, music: { id: 'signal', sub: 2 }, ask: { id: 'ask', sub: null } }
 const ideas = ['Would Silke fit our team?', 'How does RackScreen draw its dials?', 'Draw a goose driving a taxi', 'Turn off the lights']
 
 const MOST = 6000

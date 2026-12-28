@@ -53,7 +53,7 @@ export type EmailDraft = { to: string; subject: string; body: string; href: stri
 
 export type SealedDrawing = { drawing: Drawing; seal: string }
 
-export type PoleItem = 'blog' | 'contact' | 'work' | 'resend' | 'signal' | 'clock' | 'git' | 'music' | 'ask'
+export type PoleItem = 'blog' | 'contact' | 'work' | 'resend' | 'signal' | 'status' | 'git' | 'music' | 'ask'
 export type SiteAction =
   | { do: 'light'; to: 'day' | 'night' }
   | { do: 'sound'; on: boolean }
