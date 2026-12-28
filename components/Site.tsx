@@ -17,9 +17,10 @@ import { pageOf, type Page } from '@/lib/site'
 import { guard } from '@/lib/guard'
 import type { Sticker } from '@/lib/stickers'
 import { useMusic } from '@/lib/useMusic'
+import { useStatus } from '@/lib/useStatus'
 import { work } from '@/lib/work'
 import { Blog } from './Blog'
-import { ClockCard, ContactCard, GitCard, MeCard, MusicCard, ResendCard } from './cards'
+import { ContactCard, GitCard, MeCard, MusicCard, ResendCard, StatusCard } from './cards'
 import { Down, Github, Linkedin, Mail, Moon, SoundOff, SoundOn, Sun, Up } from './icons'
 import { Lines } from './Lines'
 import { Tiles } from './Tiles'
@@ -36,9 +37,9 @@ const REST = 600
 const ASKS = 0.5
 const FADE = 170
 
-type Card = 'me' | 'contact' | 'resend' | 'clock' | 'git' | 'music'
-const cardOf = (h: Hover): Card | null => !h ? null : h.id === 'signal' ? (['clock', 'git', 'music'] as const)[h.sub ?? 0] : h.id === 'me' || h.id === 'work' || h.id === 'ask' ? null : h.id
-const place: Record<Card, { at: [Id, number | null] | null; side: 'left' | 'below' }> = { me: { at: null, side: 'below' }, contact: { at: ['contact', null], side: 'below' }, resend: { at: ['resend', null], side: 'below' }, clock: { at: ['signal', 0], side: 'left' }, git: { at: ['signal', 1], side: 'left' }, music: { at: ['signal', 2], side: 'left' } }
+type Card = 'me' | 'contact' | 'resend' | 'status' | 'git' | 'music'
+const cardOf = (h: Hover): Card | null => !h ? null : h.id === 'signal' ? (['status', 'git', 'music'] as const)[h.sub ?? 0] : h.id === 'me' || h.id === 'work' || h.id === 'ask' ? null : h.id
+const place: Record<Card, { at: [Id, number | null] | null; side: 'left' | 'below' }> = { me: { at: null, side: 'below' }, contact: { at: ['contact', null], side: 'below' }, resend: { at: ['resend', null], side: 'below' }, status: { at: ['signal', 0], side: 'left' }, git: { at: ['signal', 1], side: 'left' }, music: { at: ['signal', 2], side: 'left' } }
 
 export function Site({ board, children }: { board: string[]; children: ReactNode }) {
   const path = usePathname(), router = useRouter(), [next, setNext] = useState<Page | null>(null), page = next ?? pageOf(path), onWork = page === 'work', away = page !== 'home', titles = board.join('\n'), [pole, setPole] = useState(page !== 'blog')
@@ -48,7 +49,7 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
   const [tag, setTag] = useState<string | null>(null), [hand, setHand] = useState(false), tagEl = useRef<HTMLDivElement>(null), [low, setLow] = useState(false), [count, setCount] = useState(0), [miss, setMiss] = useState(0), [note, setNote] = useState(''), awake = useRef(() => {}), spot = useRef<[number, number]>([0, 0])
   const [filter, setFilter] = useState<string[] | null>(null), [goto, setGoto] = useState<{ key: string; n: number } | null>(null)
   const [tried, setTried] = useState(''), [trying, setTrying] = useState(false)
-  const music = useMusic(ready), live = useRef({ card, ask, away, page, inCard: false, shown, known: false }); live.current = { ...live.current, card, ask, away, page, shown }
+  const music = useMusic(ready), status = useStatus(pole), live = useRef({ card, ask, away, page, inCard: false, shown, known: false, status }); live.current = { ...live.current, card, ask, away, page, shown, status }
   const play = useCallback((n: string, a?: number) => sounds.current?.play(n, a), [])
 
   const later = useRef(0), go = useCallback((to: '/' | '/work' | '/blog') => {
@@ -109,7 +110,7 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
         press: h => {
           snd.wake()
           if (h.id === 'work') { snd.play('whoosh'); go('/work') } else if (h.id === 'me') { snd.play('whoosh'); go('/blog') } else if (h.id === 'ask') { snd.play('press'); setAsk(a => !a) }
-          else { snd.play('sign'); if (h.id === 'contact') location.href = 'mailto:' + links.mail; if (h.id === 'resend') window.open(links.n8n, '_blank', 'noreferrer') }
+          else { snd.play('sign'); if (h.id === 'contact') location.href = 'mailto:' + links.mail; if (h.id === 'resend') window.open(links.n8n, '_blank', 'noreferrer'); if (h.id === 'signal' && !h.sub) window.open(links.status, '_blank', 'noreferrer') }
         },
         sticker: st => setTag(st ? st.name || 'A visitor' : null),
         sound: (n, a) => snd.play(n, a),
@@ -138,7 +139,7 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
           if (l.page === 'blog' && s!.travel === 1) s!.stop()
           window.dispatchEvent(new CustomEvent('stage-frame'))
         },
-      }, { night: dark, calm: quiet, preserve: still, small: small.matches, accent, me: signOf(q.get('me')), board: titles.split('\n'), data: { weeks, track: null } })
+      }, { night: dark, calm: quiet, preserve: still, small: small.matches, accent, me: signOf(q.get('me')), board: titles.split('\n'), data: { weeks, track: null, status: live.current.status } })
       scene.current = s; (window as unknown as { scene: Scene }).scene = s
       const fit = () => { const b = el.getBoundingClientRect(); s!.resize(b.width, b.height) }
       const ro = new ResizeObserver(fit); ro.observe(el); fit()
@@ -184,7 +185,7 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
   }, [go, dip, tried, pole, titles])
 
   useEffect(() => { if (away) built.current?.stop(); if (scene.current?.opening) scene.current.skip(); scene.current?.go(page === 'work' ? 'work' : page === 'blog' ? 'me' : null); if (scene.current) awake.current(); if (onWork) { live.current.known = true; try { sessionStorage.setItem('worked', '1') } catch {} } if (away) { setHand(false); setLow(false); setCard(null); setAsk(false) } if (page !== 'blog') document.title = onWork ? 'Work, Silke Pilon' : 'Silke Pilon' }, [page, onWork, away])
-  useEffect(() => { if (music) scene.current?.data({ weeks, track: music.track }) }, [music])
+  useEffect(() => { if (music || status) scene.current?.data({ weeks, track: music?.track ?? null, status }) }, [music, status])
   useEffect(() => { if (card) { setShown(card); return } const t = setTimeout(() => setShown(null), 240); return () => clearTimeout(t) }, [card])
   useEffect(() => { if (!shown) live.current.inCard = false }, [shown])
   useEffect(() => {
@@ -247,9 +248,9 @@ export function Site({ board, children }: { board: string[]; children: ReactNode
     <div className="marks whole" ref={above} aria-hidden="true" />
     <div className="marks hint" ref={tip} aria-hidden="true" />
     <button type="button" className="hear" data-on={deaf} tabIndex={-1} onClick={() => { setDeaf(false); noise(true) }}><SoundOff size={20} />Turn on sound</button>
-    <div className="keys">{([['me', null, 'Read my blog'], ['contact', null, 'Email Silke'], ['resend', null, 'Work at Resend'], ['work', null, 'My work'], ['signal', 0, 'Time in the Netherlands'], ['signal', 1, 'A year of code'], ['signal', 2, 'Music'], ['ask', null, 'Ask']] as [Id, number | null, string][]).map(([id, sub, label]) => <button key={label} type="button" tabIndex={away ? -1 : 0} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) hold({ id, sub }) }} onBlur={() => hold(null)} onClick={() => scene.current?.press()}>{label}</button>)}</div>
+    <div className="keys">{([['me', null, 'Read my blog'], ['contact', null, 'Email Silke'], ['resend', null, 'Work at Resend'], ['work', null, 'My work'], ['signal', 0, 'Status of my sites'], ['signal', 1, 'A year of code'], ['signal', 2, 'Music'], ['ask', null, 'Ask']] as [Id, number | null, string][]).map(([id, sub, label]) => <button key={label} type="button" tabIndex={away ? -1 : 0} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) hold({ id, sub }) }} onBlur={() => hold(null)} onClick={() => scene.current?.press()}>{label}</button>)}</div>
     {C && <div ref={cardEl} className="card" data-kind={C} data-side={place[C].side} data-on={!!card} onPointerEnter={e => { if (e.pointerType === 'touch') return; live.current.inCard = true; clearTimeout(off.current); const at = place[C].at; if (at && scene.current) scene.current.held = { id: at[0], sub: at[1] }; setCard(C) }} onPointerLeave={e => { if (e.pointerType === 'touch') return; live.current.inCard = false; if (scene.current) scene.current.held = null; if (!scene.current?.hover) setCard(null) }}>
-      <div className="card-in" key={C}>{C === 'me' ? <MeCard /> : C === 'contact' ? <ContactCard sound={play} on={card === 'contact'} /> : C === 'resend' ? <ResendCard /> : C === 'clock' ? <ClockCard /> : C === 'git' ? <GitCard /> : <MusicCard music={music} />}</div><i className="tip" />
+      <div className="card-in" key={C}>{C === 'me' ? <MeCard /> : C === 'contact' ? <ContactCard sound={play} on={card === 'contact'} /> : C === 'resend' ? <ResendCard /> : C === 'status' ? <StatusCard status={status} /> : C === 'git' ? <GitCard /> : <MusicCard music={music} />}</div><i className="tip" />
     </div>}
     {!away && !hand && <div className="wall" data-low={low} data-card={!!card}>
       {low ? <><button type="button" onClick={() => dip(false)} aria-label="Back up to the signs"><Up size={17} /></button><button type="button" onClick={() => { setAsk(true); setFill({ text: 'Make me a sticker of ', n: Date.now() }) }}>Make a sticker</button></>

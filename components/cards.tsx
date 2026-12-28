@@ -4,11 +4,11 @@ import { Spring } from '@/engine/spring'
 import { calendar, say, until, year } from '@/lib/activity'
 import { contributions, links, resend, weeks } from '@/lib/facts'
 import { Ring, stand, wrap } from '@/lib/ring'
+import type { Health, Notice, Site, Status } from '@/engine/pole/part'
 import type { Music } from '@/lib/spotify'
 import { Check, Copy, Github, Linkedin, Mail, Merge, Out } from './icons'
 
 const css = (v: Record<string, string | number>) => v as CSSProperties
-const ZONE = 'Europe/Amsterdam'
 function useNow(ms = 1000) { const [n, set] = useState(() => new Date()); useEffect(() => { const t = setInterval(() => set(new Date()), ms); return () => clearInterval(t) }, [ms]); return n }
 
 export function MeCard({ photo = true }: { photo?: boolean }) {
@@ -84,20 +84,24 @@ export function ResendCard() {
   </div>
 }
 
-export function ClockCard() {
-  const now = useNow(250), part = (o: Intl.DateTimeFormatOptions, tz?: string) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: tz }).format(now)
-  const min = (tz?: string) => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now), g = (t: string) => +p.find(x => x.type === t)!.value; return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) / 6e4 }
-  const diff = Math.round(min(ZONE) - min()), h = Math.abs(diff) / 60
-  const there = min(ZONE) % 720, s = now.getSeconds() + Math.floor(now.getMilliseconds() / 250) / 4
-  const said = diff === 0 ? 'Same time as you' : `${Number.isInteger(h) ? h : h.toFixed(1)} ${h === 1 ? 'hour' : 'hours'} ${diff > 0 ? 'ahead of you' : 'behind you'}`
-  return <div className="c-clock">
-    <svg viewBox="-70 -70 140 140" width="132" height="132" aria-hidden="true">
-      <circle r="69" className="dial" />
-      {Array.from({ length: 60 }, (_, i) => <line key={i} y1={-63} y2={i % 5 ? -59.5 : i % 15 ? -54 : -50} transform={`rotate(${i * 6})`} className={i % 5 ? 'min' : 'hr'} />)}
-      <line y1={7} y2={-32} strokeWidth={6} className="hand" transform={`rotate(${there / 2})`} /><line y1={9} y2={-48} strokeWidth={4} className="hand" transform={`rotate(${(there % 60) * 6 + s / 10})`} />
-      <line y1={13} y2={-53} strokeWidth={1.6} className="sec" transform={`rotate(${s * 6})`} /><circle r="3.6" className="pin" />
-    </svg>
-    <div><b>{part({ hour: '2-digit', minute: '2-digit' }, ZONE)}</b><p>{part({ weekday: 'long', day: 'numeric', month: 'long' }, ZONE)}</p><p>In the Netherlands</p><p>{said}</p></div>
+const STATE: Record<Health, string> = { up: 'Up', degraded: 'Problems', down: 'Down', maintenance: 'Paused', unknown: 'No data' }
+const RANK: Health[] = ['down', 'degraded', 'maintenance', 'unknown', 'up']
+const uptime = (n: number | null) => (n === null ? 'No data' : `${n >= 100 ? 100 : Math.min(99.99, n).toFixed(n < 99 ? 1 : 2)}%`)
+const when = (n: Notice, now: number) => (n.phase === 'soon' ? `planned for ${new Date(n.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}` : n.phase === 'past' ? `ended ${ago(n.at, now)}` : `started ${ago(n.at, now)}`)
+export function StatusCard({ status }: { status: Status | null }) {
+  const now = useNow(30000).getTime()
+  if (!status) return <div className="c-status"><b>Checking</b><p>Asking the status page how my sites are doing.</p></div>
+  const { notices } = status, on = notices.filter(n => n.phase === 'now'), next = notices.find(n => n.phase === 'soon') ?? notices.find(n => n.phase === 'past'), told = on.length ? on.slice(0, 2) : next ? [next] : []
+  const sites = [...status.sites].sort((a: Site, b: Site) => RANK.indexOf(a.health) - RANK.indexOf(b.health))
+  return <div className="c-status">
+    <b>{status.title}</b>
+    {!on.length && <p>{sites.length ? 'My sites and homelab over the last 30 days.' : 'It runs in my homelab too, so it may be down as well.'}</p>}
+    {told.map(n => <p key={n.url}><a href={n.url} target="_blank" rel="noreferrer">{n.title}</a>, {when(n, now)}</p>)}
+    {sites.length > 0 && <ul>{sites.map((s, i) => <li key={s.tag} data-health={s.health} style={css({ '--n': i })}><a href={`${links.status}/monitors/${encodeURIComponent(s.tag)}`} target="_blank" rel="noreferrer">
+      <span>{s.name}</span><span className="days" aria-hidden="true">{s.days.map((d, k) => <i key={k} data-health={d} />)}</span><em>{s.health === 'up' ? uptime(s.uptime) : STATE[s.health]}</em>
+      {s.off.length > 0 && <small>{s.off.join(', ')}</small>}
+    </a></li>)}</ul>}
+    <a className="more" href={links.status} target="_blank" rel="noreferrer">Open the status page<Out size={14} /></a>
   </div>
 }
 

@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { U, Spring, solid, slab, rect, sheet, drum, focusChunk, gateChunk, type Num, type Ctx, type print } from './kit'
 import { board, colour, glow, ledChunk } from './signal-led'
 import { join } from './signal-join'
-import { Dots, clock, year, music, ease, type Program } from './dots'
-import type { Part, Data, Track } from './part'
+import { Dots, health, year, music, ease, type Program } from './dots'
+import type { Part, Data, Health, Track } from './part'
 
 export const GRID = 38
 
@@ -38,9 +38,13 @@ const domeFragment = `
     gate();
   }`
 
-export type Screen = { dots: ReturnType<typeof print>; draw: (d: (c: Ctx) => void) => void; show: (d: Dots) => boolean; power: Num; mesh: THREE.Mesh; lens: THREE.Group }
+export type Screen = { dots: ReturnType<typeof print>; draw: (d: (c: Ctx) => void) => void; show: (d: Dots) => boolean; power: Num; mesh: THREE.Mesh; lens: THREE.Group; tone: (t: Glass, by: number) => void }
+export type Glass = { glass: string; rim: string; deep?: string }
 
-export function screen(r: number, tint: { glass: string; rim: string; deep?: string }, focus: Num): Screen {
+const shades = new Map<Glass, [string, THREE.Vector3][]>()
+const shadesOf = (t: Glass) => { let s = shades.get(t); if (!s) shades.set(t, (s = [['uGlass', colour(t.glass)], ['uRim', colour(t.rim)], ['uEdge', colour(t.deep ?? t.rim)], ['uGlow', glow(t.deep ?? t.rim)]])); return s }
+
+export function screen(r: number, tint: Glass, focus: Num): Screen {
   const b = board(GRID, GRID), bulge = 0.36, power = { value: 1 }
   const geo = new THREE.SphereGeometry(1, 72, 20, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(r, r, r * bulge)
   const mat = new THREE.ShaderMaterial({
@@ -50,7 +54,7 @@ export function screen(r: number, tint: { glass: string; rim: string; deep?: str
   const mesh = new THREE.Mesh(geo, mat), inv = new THREE.Matrix4()
   mesh.onBeforeRender = (_r, _s, cam) => { mat.uniforms.uEye.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(mesh.matrixWorld).invert()) }
   const lens = new THREE.Group(); lens.add(mesh)
-  return { dots: b.dots, power, mesh, lens, show: b.show, draw: d => { b.dots.redraw(c => { c.fillStyle = '#000'; c.fillRect(0, 0, GRID, GRID); c.fillStyle = '#fff'; d(c) }); b.read() } }
+  return { dots: b.dots, power, mesh, lens, show: b.show, tone: (t, by) => { for (const [k, v] of shadesOf(t)) mat.uniforms[k].value.lerp(v, by) }, draw: d => { b.dots.redraw(c => { c.fillStyle = '#000'; c.fillRect(0, 0, GRID, GRID); c.fillStyle = '#fff'; d(c) }); b.read() } }
 }
 
 export function hood(r: number, long: number, cover = 206, thick = 0.012, focus?: Num) {
@@ -83,6 +87,11 @@ export type Tint = { plate: string; deep: string; glass: string; rim: string }
 
 const STEP = 0.625, WIDE = 0.69, LENS = 0.266, FACE = 0.0465, TICK = 1 / 24
 const LIFT = 0.007
+const ALARM: Partial<Record<Health, Glass>> = {
+  down: { glass: '#3a070b', rim: '#64131a', deep: '#b51b27' },
+  degraded: { glass: '#2e1f03', rim: '#523a08', deep: '#b98200' },
+  maintenance: { glass: '#0a1634', rim: '#1a2c5c', deep: '#3f5fc4' },
+}
 
 export function signal(tint: Tint, focus: Num): Part & { screens: Screen[]; lamps: THREE.Object3D[]; set: (d: Data) => void } {
   const root = new THREE.Group(), screens: Screen[] = [], lamps: THREE.Object3D[] = [], visors: { tilt: THREE.Group; lift: Spring; glow: Spring }[] = []
@@ -106,14 +115,15 @@ export function signal(tint: Tint, focus: Num): Part & { screens: Screen[]; lamp
     heads.position.z = FACE; box.add(heads)
   }
 
-  let had: Data | undefined, live: Track | null = null
-  const run: Program[] = [clock(() => new Date()), year([]), music(null)], old: (Program | null)[] = [null, null, null], gone = [1, 1, 1]
+  let had: Data | undefined, live: Track | null = null, said: string | null = null, mood: Glass = tint
+  const run: Program[] = [health(null), year([]), music(null)], old: (Program | null)[] = [null, null, null], gone = [1, 1, 1]
   const swap = (i: number, p: Program) => { old[i] = had ? run[i] : null; gone[i] = 0; run[i] = p }
   const pic = new Dots(GRID, GRID), a = new Dots(GRID, GRID), b = new Dots(GRID, GRID), due = [0, -TICK / 3, (-TICK * 2) / 3], look = { t: 0, dt: TICK, over: false, calm: false }
   return {
     root, screens, lamps,
     set(d) {
-      if (d.now !== had?.now) swap(0, clock(d.now ?? (() => new Date())))
+      const say = d.status && [d.status.title, ...d.status.sites.map(s => s.health)].join()
+      if (say !== said) { swap(0, health(d.status)); said = say; mood = (d.status && ALARM[d.status.health]) ?? tint }
       if (!had || d.weeks.join() !== had.weeks.join()) swap(1, year(d.weeks))
       const n = d.track
       if (live && n && live.title === n.title && live.artist === n.artist && live.playing === n.playing) Object.assign(live, n)
@@ -121,6 +131,7 @@ export function signal(tint: Tint, focus: Num): Part & { screens: Screen[]; lamp
       had = d
     },
     step(dt, s) {
+      screens[0].tone(mood, s.calm ? 1 : 1 - Math.exp(-dt * 5))
       for (let i = 0; i < 3; i++) {
         const v = visors[i], on = s.sub === i ? s.hover : 0
         v.lift.to = on; v.glow.to = on

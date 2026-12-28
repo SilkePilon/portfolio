@@ -3,10 +3,16 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { Pole, type Id } from '@/engine/pole/pole'
 import { U } from '@/engine/pole/kit'
-import type { State } from '@/engine/pole/part'
+import type { Health, State, Status } from '@/engine/pole/part'
 import { accentOf } from '@/lib/accents'
 import { signOf } from '@/lib/signs'
 import { weeks } from '@/lib/facts'
+const TITLES: Record<string, string> = { up: 'Everything is up', down: 'n8n is down', degraded: 'Problems with Forgejo and n8n', maintenance: 'Maintenance on Docs', unknown: 'No answer from the status page' }
+const sample = (v: string | null): Status | null => {
+  if (v === 'none') return null
+  const health = (Object.hasOwn(TITLES, v ?? '') ? v : 'up') as Health
+  return { health, title: TITLES[health], trouble: [], notices: [], sites: Array.from({ length: 8 }, (_, i) => ({ tag: `site-${i}`, name: `Site ${i}`, health: i === 3 ? health : 'up', uptime: 100, days: [], off: [] })) }
+}
 export default function Lab() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -16,7 +22,7 @@ export default function Lab() {
     Promise.all(['500', '600', '700', '800'].flatMap(w => [document.fonts.load(w + ' 40px "Overpass Variable"'), document.fonts.load(w + ' 40px "Host Grotesk Variable"')])).then(() => {
       if (dead) return
       ref.current!.append(c); s = new Pole(c, { accent: accentOf(q.get('p')), me: signOf(q.get('me')), preserve: true, data: {
-        weeks, now: q.has('live') ? undefined : () => new Date('2026-12-24T19:56:12Z'),
+        weeks, status: sample(q.get('status')),
         track: q.has('silent') ? null : { title: 'Sample song', artist: 'Sample artist', playing: !q.has('paused'), progress: 62000, length: 201000, at: Date.now() },
       } })
       s.view.size(innerWidth, innerHeight, Math.max(2, devicePixelRatio)); s.view.centre = { x: innerWidth * (part || at ? 0.5 : 0.76), y: innerHeight / 2 }
