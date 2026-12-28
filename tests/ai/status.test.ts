@@ -30,11 +30,20 @@ describe('the status of my sites', () => {
     expect(statusOf(page, bars(), event('SCHEDULED', { eventURL: '/maintenances/2', eventType: 'maintenance' }))).toMatchObject({ health: 'up', notices: [{ phase: 'soon', kind: 'maintenance' }] })
   })
   it('only links to the status page', () => expect(statusOf(page, bars(), event('IDENTIFIED', { eventURL: 'https://evil.test' })).notices).toEqual([]))
-  it('says so when there is no data', () => { expect(statusOf(page, { data: {} }, none).health).toBe('unknown'); expect(statusOf(page, bars({ docs: 'NO_DATA' }), none).health).toBe('up') })
+  it('never says all clear for a site without data', () => {
+    expect(statusOf(page, { data: {} }, none)).toMatchObject({ health: 'unknown', title: 'No answer from the status page' })
+    const part = bars(); delete part.data.docs
+    expect(statusOf(page, part, none)).toMatchObject({ health: 'unknown', title: 'No data for docs', sites: [{ tag: 'docs', health: 'unknown', days: [] }, { health: 'up' }] })
+    expect(statusOf(page, bars({ docs: 'NO_DATA', n8n: 'DOWN' }), none).title).toBe('n8n is down')
+  })
+  it('marks a group as soon as a member is down', () => {
+    expect(statusOf(page, bars({ n8n: 'DOWN' }), none).sites[1]).toMatchObject({ health: 'degraded', off: ['n8n'] })
+    expect(statusOf(page, bars({ n8n: 'MAINTENANCE' }), none)).toMatchObject({ health: 'maintenance', sites: [{}, { health: 'maintenance' }] })
+  })
 })
 
 describe('asking the status page', () => {
-  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.resetModules() })
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.resetModules() })
   it('asks once, keeps the answer through a hiccup and then admits it', async () => {
     vi.useFakeTimers(); vi.spyOn(console, 'warn').mockImplementation(() => {})
     let ok = true

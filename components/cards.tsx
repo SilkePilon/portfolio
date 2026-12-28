@@ -91,7 +91,7 @@ const when = (n: Notice, now: number) => (n.phase === 'soon' ? `planned for ${ne
 export function StatusCard({ status }: { status: Status | null }) {
   const now = useNow(30000).getTime()
   if (!status) return <div className="c-status"><b>Checking</b><p>Asking the status page how my sites are doing.</p></div>
-  const { notices } = status, on = notices.filter(n => n.phase === 'now'), next = notices.find(n => n.phase === 'soon') ?? notices.find(n => n.phase === 'past'), told = on.length ? on.slice(0, 2) : next ? [next] : []
+  const { notices } = status, on = notices.filter(n => n.phase === 'now'), next = notices.find(n => n.phase === 'soon') ?? notices.findLast(n => n.phase === 'past'), told = on.length ? on.slice(-2).reverse() : next ? [next] : []
   const sites = [...status.sites].sort((a: Site, b: Site) => RANK.indexOf(a.health) - RANK.indexOf(b.health))
   return <div className="c-status">
     <b>{status.title}</b>

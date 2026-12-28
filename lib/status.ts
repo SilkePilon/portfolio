@@ -2,7 +2,8 @@ import type { Health, Notice, Site, Status, Trouble } from '@/engine/pole/part'
 import { links } from './facts'
 
 export const DAYS = 30
-const KEEP = 30_000, STALE = 5 * 60_000
+export const STALE = 5 * 60_000
+const KEEP = 30_000
 const HEALTH: Record<string, Health> = { UP: 'up', DOWN: 'down', DEGRADED: 'degraded', MAINTENANCE: 'maintenance' }
 const WORST: Health[] = ['down', 'degraded', 'maintenance', 'unknown', 'up']
 
@@ -24,31 +25,30 @@ export function pageOf(body: string): Page {
 
 const dayOf = (d: Day): Health => (d.countOfDown ? 'down' : d.countOfDegraded ? 'degraded' : d.countOfMaintenance ? 'maintenance' : d.countOfUp ? 'up' : 'unknown')
 const phases: Record<string, Notice['phase']> = { RESOLVED: 'past', COMPLETED: 'past', SCHEDULED: 'soon' }
-const names = (l: Trouble[]) => (l.length > 3 ? `${l.length} services` : l.map(t => t.name).join(', ').replace(/, ([^,]*)$/, ' and $1'))
+const names = (l: { name: string }[]) => (l.length > 3 ? `${l.length} services` : l.map(t => t.name).join(', ').replace(/, ([^,]*)$/, ' and $1'))
 
 function titleOf(health: Health, trouble: Trouble[], notices: Notice[]) {
   if (health === 'unknown') return 'No answer from the status page'
   if (health === 'up') return 'Everything is up'
-  if (!trouble.length) return notices.find(n => n.phase === 'now')?.title ?? 'Something is wrong'
+  if (!trouble.length) return notices.findLast(n => n.phase === 'now')?.title ?? 'Something is wrong'
   const down = trouble.every(t => t.health === 'down'), planned = trouble.every(t => t.health === 'maintenance')
   return planned ? `Maintenance on ${names(trouble)}` : down ? `${names(trouble)} ${trouble.length > 1 ? 'are' : 'is'} down` : `Problems with ${names(trouble)}`
 }
 
 export function statusOf(page: Page, bars: Bars, events: Events): Status {
   const health = (tag: string): Health => HEALTH[bars.data[tag]?.currentStatus] ?? 'unknown', bad = (h: Health) => h !== 'up' && h !== 'unknown'
-  const sites = page.tags.filter(t => bars.data[t]).map((tag): Site => {
-    const b = bars.data[tag], uptime = parseFloat(b.uptime)
-    return { tag, name: b.name, health: health(tag), uptime: Number.isFinite(uptime) ? uptime : null, days: b.uptimeData.slice(-DAYS).map(dayOf), off: (page.members[tag] ?? []).filter(m => bad(health(m))).map(m => bars.data[m].name) }
-  })
+  const off = (tag: string) => (page.members[tag] ?? []).filter(m => bad(health(m))).map((m): Trouble => ({ name: bars.data[m].name, health: health(m) }))
   // A group can wait for its next check while a member is already down, so members count as well.
-  const trouble = sites.flatMap((s): Trouble[] => {
-    const l = (page.members[s.tag] ?? []).filter(m => bad(health(m))).map(m => ({ name: bars.data[m].name, health: health(m) }))
-    return l.length ? l : bad(s.health) ? [{ name: s.name, health: s.health }] : []
+  const group = (tag: string): Health => { const h = health(tag), l = off(tag); return bad(h) || !l.length ? h : l.every(t => t.health === 'maintenance') ? 'maintenance' : 'degraded' }
+  const sites = page.tags.map((tag): Site => {
+    const b = bars.data[tag], uptime = parseFloat(b?.uptime)
+    return { tag, name: b?.name ?? tag, health: group(tag), uptime: Number.isFinite(uptime) ? uptime : null, days: (b?.uptimeData ?? []).slice(-DAYS).map(dayOf), off: off(tag).map(t => t.name) }
   })
+  const trouble = sites.flatMap((s): Trouble[] => (s.off.length ? off(s.tag) : bad(s.health) ? [{ name: s.name, health: s.health }] : []))
   const notices = events.notifications.filter(e => /^\/(incidents|maintenances)\/\d+$/.test(e.eventURL)).map((e): Notice => ({ title: e.eventTitle, url: links.status + e.eventURL, kind: e.eventType === 'maintenance' ? 'maintenance' : 'incident', phase: phases[e.eventStatus] ?? 'now', at: e.eventDate }))
   const seen: Health[] = [...sites.map(s => s.health), ...trouble.map(t => t.health), ...notices.filter(n => n.phase === 'now').map((n): Health => (n.kind === 'maintenance' ? 'maintenance' : 'degraded'))]
-  const all = seen.every(h => h === 'unknown') ? 'unknown' : WORST.find(h => h !== 'unknown' && seen.includes(h))!
-  return { health: all, title: titleOf(all, trouble, notices), sites, trouble, notices }
+  const all = WORST.find(h => seen.includes(h)) ?? 'unknown', mute = sites.filter(s => s.health === 'unknown')
+  return { health: all, title: all === 'unknown' && mute.length < sites.length ? `No data for ${names(mute)}` : titleOf(all, trouble, notices), sites, trouble, notices }
 }
 
 export const SILENT: Status = { health: 'unknown', title: titleOf('unknown', [], []), sites: [], trouble: [], notices: [] }

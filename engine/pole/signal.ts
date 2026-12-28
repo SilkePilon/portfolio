@@ -122,7 +122,7 @@ export function signal(tint: Tint, focus: Num): Part & { screens: Screen[]; lamp
   return {
     root, screens, lamps,
     set(d) {
-      const say = d.status && [d.status.title, ...d.status.sites.map(s => s.health)].join()
+      const say = d.status && [d.status.health, d.status.title, ...d.status.sites.map(s => s.health)].join()
       if (say !== said) { swap(0, health(d.status)); said = say; mood = (d.status && ALARM[d.status.health]) ?? tint }
       if (!had || d.weeks.join() !== had.weeks.join()) swap(1, year(d.weeks))
       const n = d.track
